@@ -87,4 +87,19 @@ By source on test (fine-tuned, joint): WeedVision14 88.0% (932 photos), 2SeasonW
 - **One box per species**, around the largest plant only; other plants of the same species are not reported.
 - **Stage labels are machine-made**; for 7 species the test stage mix differs from validation by more than 10 points (Burclover, Small geranium, Red-root amaranth, German chamomile, Creeping thistle, White goosefoot, SpottedSpurge), so their per-species stage numbers are not comparable.
 - **Photo conditions:** trained on dataset photos taken as stored (no EXIF rotation). The service rotates phone photos upright, a frame the model saw less often.
-- **Impact sentences** (in the service, not this model) are sourced but not yet expert-checked.
+- **Impact sentences** (in the service, not this model) are sourced and reviewed by the author, not by an agronomist.
+
+## Plant check (service, from v1.1.0)
+
+Because the model names a weed even on photos without plants (it did so on all 14 of the author's own no-plant photos: cars, coffee, screens, sky, sand...), the service's `/describe` and `/ui` hide a detection when fewer than **5%** of its SAM mask pixels are clearly green (Excess Green **2G-R-B > 20**, raw RGB of the model's 784-px input). No minimum mask size: correct weeds can cover as little as 0.03% of a photo. Chosen on **validation data only** (1,376 correct-species validation detections), plus 14 real no-plant photos and 8 synthetic non-plant images that produced a detection:
+
+| Green threshold T | Min green share Y | Correct val weeds hidden (of 1,376) | Real no-plant photos cleared (of 14) | Synthetic non-plant cleared (of 8) |
+|---|---|---|---|---|
+| 10 | 10% | 7 (0.51%) | 5 | 5 |
+| 20 | 3% | 7 (0.51%) | 9 | 5 |
+| **20** | **5%** | **8 (0.58%)** | **10** | **5** |
+| 20 | 7% | 13 (0.94%) | 12 | 5 |
+| 20 | 10% | 20 (1.45%) | 12 | 5 |
+| 30 | 5% | 18 (1.31%) | 12 | 5 |
+
+Of the 8 validation detections it hides, 4 had masks that missed the plant anyway (mask IoU 0.00-0.02). It does not catch green non-plant objects or weed-free crop fields. `/analyze` is not filtered.

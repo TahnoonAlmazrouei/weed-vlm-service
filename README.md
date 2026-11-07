@@ -1,87 +1,54 @@
 # Weed VLM service
 
-Send a field photo, get back the weeds in it: **species** (20 species), **growth stage**, a **box** and a **mask** around the largest plant of each species, and a sourced **impact sentence**. One HTTP call, JSON answer, runs in Docker on any PC (NVIDIA GPU optional).
+## What it does
 
-```
-his app ──POST photo──►  app container (this repo)          llm container
-        ◄──── JSON ────  FastAPI + parser + SAM 2.1 tiny ──► llama.cpp server + weed_vlm_v1 (GGUF)
-```
+Send it a field photo; it finds the weeds (20 species), marks each one in its own colour and tells you its growth stage and why it matters.
+It runs on your computer in Docker, with or without an NVIDIA GPU, and answers in a web page or as JSON for your app.
 
-## Quick start (3 commands)
+![Illustration of a result: the weed tinted in its species colour, with a box and a label](docs/images/example.svg)
 
-Needs Docker (with the NVIDIA Container Toolkit for a GPU) and access to the private model repo [`Sgp26-winners/weed-vlm-qwen3vl4b`](https://huggingface.co/Sgp26-winners/weed-vlm-qwen3vl4b) on Hugging Face (membership of the `Sgp26-winners` organisation; `hf auth login` first).
+> This is a "Congress grass" weed. It is currently in the flowering or seeding stage. Congress grass can produce seed repeatedly, and buried seed can persist; preventing further seed set limits continuing spread. (Source: New South Wales Department of Primary Industries and Regional Development, WeedWise.)
 
-```bash
-bash scripts/download_models.sh                 # ~3.5 GB into ./models, every file sha256-checked
-docker compose --profile gpu up -d              # or: --profile cpu  (no GPU, ~15 s per photo)
-curl -F image=@photo.jpg http://localhost:8000/analyze
-```
+## Before you start (one time)
 
-`docker compose --profile gpu down` stops it. Interactive API docs: http://localhost:8000/docs.
+1. **Docker:** install Docker with Compose ([Linux](https://docs.docker.com/engine/install/), or Docker Desktop on Windows/Mac) and check that `docker compose version` works.
+2. **NVIDIA toolkit (GPU only):** install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and check that `docker run --rm --gpus all ubuntu nvidia-smi` lists your GPU. No NVIDIA GPU? Skip this and use `cpu` instead of `gpu` below.
+3. **GitHub image login:** accept the repo invite, create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=weed-vlm-ghcr), then run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` and paste the token as the password.
+4. **Hugging Face login:** send the owner your Hugging Face username and accept the invite to the `Sgp26-winners` organisation. Then install the `hf` tool (`pipx install huggingface_hub`), create a [Read token](https://huggingface.co/settings/tokens) and run `hf auth login`.
 
-## Example answer
+## Run it
 
-```json
-{
-  "schema_version": "1",
-  "model_version": "weed_vlm_v1-Q4_K_M",
-  "image": {"width": 3024, "height": 4032, "exif_rotated": false},
-  "detections": [
-    {
-      "species": "Waterhemp",
-      "stage": "Vegetative",
-      "box_xyxy": [825, 1495, 1978, 2666],
-      "box_0_1000": [273, 371, 654, 661],
-      "mask": {"format": "rle", "size": [4032, 3024], "counts": ["... run lengths, omitted here ..."]},
-      "mask_area_px": 311105,
-      "impact": {
-        "sentence": "Waterhemp competes with crops, but tiny seedlings are vulnerable to mechanical weeding, making early control valuable.",
-        "source_title": "Waterhemp",
-        "source_publisher": "Cornell University CALS, Weed Science",
-        "source_url": "https://cals.cornell.edu/weed-science/weed-profiles/waterhemp",
-        "year": null,
-        "impact_status": "needs_check"
-      }
-    }
-  ],
-  "warnings": [
-    "The model never answers 'no weeds': on 300 weed-free internal test photos it reported at least one weed on every photo. Treat detections on clean fields with caution.",
-    "Impact sentences are sourced but not yet expert-checked (impact_status: needs_check)."
-  ],
-  "timings_ms": {"vlm": 1288.0, "sam": 1326.0, "total": 2910.0}
-}
-```
+1. `git clone https://github.com/TahnoonAlmazrouei/weed-vlm-service.git && cd weed-vlm-service`: downloads this repo.
+2. `bash scripts/download_models.sh`: downloads the model files (about 3.5 GB) into `./models` and checks them.
+3. `docker compose --profile gpu pull`: downloads the two container images.
+4. `docker compose --profile gpu up -d`: starts the service in the background.
+5. `docker compose --profile gpu ps`: shows both containers; wait until both say "(healthy)" (30-60 s).
+6. `curl -s http://localhost:8000/health`: must say `"status":"ok"`; if not, `problems` tells you what is wrong.
 
-(Real answer for a 12 MP validation photo on an RTX 5060 laptop GPU; the RLE counts are omitted here.)
+## Use it
 
-## Speed (RTX 5060 Laptop 8 GB / 24-thread CPU)
+- **In the browser:** open http://localhost:8000/ui, choose or take a photo, press Analyze.
+- **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text, a colour legend and the marked-up picture.
+- **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives boxes, masks and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
-| Profile | Per photo, 12 MP phone photo, one weed |
+## Stop it
+
+`docker compose --profile gpu down` stops everything and frees the GPU.
+
+## Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| `gpu` | about 2-3 s (model ~1 s, SAM ~1 s) |
-| `cpu` | about 15 s (model ~11 s, SAM ~3 s) |
+| `download_models.sh`: "install hf CLI or export HF_TOKEN" | Install `hf` and log in (Before you start, step 4) |
+| `download_models.sh`: 401, 403 or "Repository Not Found" | Log in with `hf auth login`, and make sure you accepted the `Sgp26-winners` invite |
+| `pull`: "unauthorized" or "denied" | `docker login ghcr.io` with the classic `read:packages` token (step 3) |
+| `up`: "could not select device driver nvidia" | Install the NVIDIA Container Toolkit, or use `--profile cpu` |
+| `ps`: "unhealthy" or "Restarting" | Read `curl -s localhost:8000/health`; usually model files are missing: rerun step 2, then `docker compose --profile gpu up -d --force-recreate` |
+| Webcam button does nothing | Browsers allow the webcam only on `localhost` or HTTPS; use "Use camera" or choose a file |
 
-## Docs
+## Links
 
-- [docs/INTEGRATION.md](docs/INTEGRATION.md): for app developers - every field, errors, examples (curl, Python, JavaScript).
-- [docs/contract_v1.schema.json](docs/contract_v1.schema.json): the JSON Schema of the answer.
-- [MODEL_CARD.md](MODEL_CARD.md): the model, its data, accuracy and limitations.
-- [CHANGELOG.md](CHANGELOG.md)
-
-## Options
-
-| Environment variable | Default | Meaning |
-|---|---|---|
-| `LLM_MODEL` | `weed_vlm_v1-Q4_K_M.gguf` | Model file; `weed_vlm_v1-Q8_0.gguf` after `download_models.sh --with-q8` |
-| `MODEL_VERSION` | `weed_vlm_v1-Q4_K_M` | Reported in every answer; set with `LLM_MODEL` |
-| `APP_TAG` | `1.0.0` | App image tag (`ghcr.io/tahnoonalmazrouei/weed-vlm-service`) |
-| `HF_REPO` | `Sgp26-winners/weed-vlm-qwen3vl4b` | Model repo used by `download_models.sh` |
-
-## Development
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/ruff check . && .venv/bin/python -m pytest -q     # tests use a fake model, no GPU needed
-```
-
-The resize, prompt, generation settings and answer parser are exact copies of the training pipeline (`app/model_io.py`, `app/parser.py`); change them only together with a new accuracy check.
+- [docs/INTEGRATION.md](docs/INTEGRATION.md): every endpoint and field, examples (curl, Python, JavaScript), speeds, options
+- [MODEL_CARD.md](MODEL_CARD.md): the model, its accuracy and limitations
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- http://localhost:8000/docs: interactive API page (while running)
