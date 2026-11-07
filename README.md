@@ -5,9 +5,9 @@
 Send it a field photo; it finds the weeds (20 species), marks each one in its own colour and tells you its growth stage and why it matters.
 It runs on your computer in Docker, with or without an NVIDIA GPU, and answers in a web page or as JSON for your app.
 
-![Illustration of a result: the weed tinted in its species colour, with a box and a label](docs/images/example.svg)
+![Example result: a Waterhemp plant tinted in its species colour, with a box and a label](docs/images/example_overlay.png)
 
-> This is a "Congress grass" weed. It is currently in the flowering or seeding stage. Congress grass can produce seed repeatedly, and buried seed can persist; preventing further seed set limits continuing spread. (Source: New South Wales Department of Primary Industries and Regional Development, WeedWise.)
+> This is a "Waterhemp" weed. It is currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but tiny seedlings are vulnerable to mechanical weeding, making early control valuable. (Source: Cornell University CALS, Weed Science.)
 
 ## Before you start (one time)
 
