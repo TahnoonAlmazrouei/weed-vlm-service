@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TahnoonAlmazrouei/weed-vlm-service/docs/contract_v1.schema.json",
+  "title": "Weed VLM service: POST /analyze answer, contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "model_version", "image", "detections", "warnings", "timings_ms"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "model_version": {"type": "string", "description": "e.g. weed_vlm_v1-Q4_K_M"},
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "exif_rotated"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1, "description": "Width of the UPRIGHT photo (after EXIF rotation)"},
+        "height": {"type": "integer", "minimum": 1},
+        "exif_rotated": {"type": "boolean", "description": "True if the photo was rotated/mirrored upright from its EXIF orientation; all boxes and masks are in the upright frame"}
+      }
+    },
+    "detections": {
+      "type": "array",
+      "description": "At most one entry per species: its largest plant",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["species", "stage", "box_xyxy", "box_0_1000", "mask", "mask_area_px", "impact"],
+        "properties": {
+          "species": {"enum": ["MorningGlory", "Goosegrass", "Creeping thistle", "Small geranium", "German chamomile", "Ragweed", "Thorn apple", "Waterhemp", "SpottedSpurge", "Carpetweed", "White goosefoot", "Hybrid goosefoot", "Cockspur grass", "Red-root amaranth", "Benghal Dayflower", "Burclover", "Rice_Sedge", "Common_Mallow", "Congress_Grass", "Horse_Purslane"]},
+          "stage": {"enum": ["Vegetative", "Flowering_Seeding", "Uncertain", null], "description": "null if the model gave an invalid stage"},
+          "box_xyxy": {
+            "description": "Pixel box [x1, y1, x2, y2] in the upright photo (half-open, outward-rounded); null if the model box was invalid",
+            "oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 4, "maxItems": 4}]
+          },
+          "box_0_1000": {
+            "description": "The model's box, 0-1000 relative to image width/height",
+            "oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1000}, "minItems": 4, "maxItems": 4}]
+          },
+          "mask": {
+            "description": "null when return_mask=none, masks are disabled, or the box was invalid",
+            "oneOf": [
+              {"type": "null"},
+              {"type": "object", "additionalProperties": false, "required": ["format", "size", "counts"],
+               "properties": {"format": {"const": "rle"},
+                              "size": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2, "description": "[height, width]"},
+                              "counts": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "COCO uncompressed RLE, column-major, starts with a run of 0s"}}},
+              {"type": "object", "additionalProperties": false, "required": ["format", "data"],
+               "properties": {"format": {"const": "png"}, "data": {"type": "string", "description": "base64 PNG, 0 = background, 255 = plant, same size as the upright photo"}}}
+            ]
+          },
+          "mask_area_px": {"oneOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]},
+          "impact": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "object", "additionalProperties": false,
+               "required": ["sentence", "source_title", "source_publisher", "source_url", "year", "impact_status"],
+               "properties": {"sentence": {"type": "string"}, "source_title": {"type": "string"}, "source_publisher": {"type": "string"},
+                              "source_url": {"type": "string"}, "year": {"oneOf": [{"type": "integer"}, {"type": "null"}]},
+                              "impact_status": {"enum": ["needs_check", "checked"]}}}
+            ]
+          }
+        }
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                 "description": "Always includes the no-weeds limitation note"},
+    "timings_ms": {
+      "type": "object", "additionalProperties": false, "required": ["vlm", "sam", "total"],
+      "properties": {"vlm": {"type": "number", "minimum": 0}, "sam": {"type": "number", "minimum": 0}, "total": {"type": "number", "minimum": 0}}
+    }
+  }
+}
