@@ -34,8 +34,19 @@ class LlamaServer:
             raise LLMError("Model answer was cut off at 512 tokens")
         return choice["message"]["content"]
 
-    def ready(self) -> bool:
+    def status(self) -> str | None:
+        """None when the model server is ready, else a plain-English problem with the next step."""
         try:
-            return httpx.get(self.base_url + "/health", timeout=3).status_code == 200
+            code = httpx.get(self.base_url + "/health", timeout=3).status_code
         except httpx.HTTPError:
-            return False
+            return (f"Model server not reachable at {self.base_url}. Run `docker compose --profile gpu ps` "
+                    "(or --profile cpu): llm-gpu / llm-cpu must be 'Up (healthy)'. If it is missing or restarting, "
+                    "see `docker compose --profile gpu logs llm-gpu`; usually the model files are missing in ./models.")
+        if code == 503:
+            return "Model server is still loading the model; try again in about 30 s."
+        if code != 200:
+            return f"Model server /health answered HTTP {code}."
+        return None
+
+    def ready(self) -> bool:
+        return self.status() is None

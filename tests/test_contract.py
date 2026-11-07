@@ -10,7 +10,7 @@ from PIL import Image
 
 from app import rle
 from app.llm import LLMError
-from app.pipeline import NO_WEEDS_WARNING
+from app.pipeline import IMPACT_WARNING, NO_WEEDS_WARNING
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "client"))
 from weed_client import decode_rle  # noqa: E402
@@ -30,12 +30,14 @@ def test_analyze_contract_and_mapping(make_client, schema):
     assert a["image"] == {"width": 4032, "height": 3024, "exif_rotated": False}
     assert d["species"] == "Waterhemp" and d["box_0_1000"] == [100, 200, 500, 800]
     assert d["box_xyxy"] == [403, 604, 2016, 2420]
-    assert d["impact"]["impact_status"] == "needs_check"
+    assert d["impact"]["impact_status"] == "checked"
     mask = rle.decode(d["mask"])
     assert mask.shape == (3024, 4032) and int(mask.sum()) == d["mask_area_px"]
     ys, xs = np.nonzero(mask)  # fake SAM mask = the box, run at 784x588 and scaled back up
     assert abs(xs.min() - 403) <= 6 and abs(xs.max() + 1 - 2016) <= 6 and abs(ys.max() + 1 - 2419) <= 6
-    assert NO_WEEDS_WARNING in a["warnings"] and any("needs_check" in w for w in a["warnings"])
+    assert NO_WEEDS_WARNING in a["warnings"] and IMPACT_WARNING in a["warnings"]
+    assert IMPACT_WARNING == "Impact sentences are sourced and reviewed by the author, not by an agronomist."
+    assert "plant_check" not in d  # contract v1 has no such field
     with Image.open(io.BytesIO(llm.seen[0])) as im:  # model saw the builder-sized image
         assert im.size == (784, 588)
     assert decode_rle(d["mask"])[700][1000] == int(mask[700, 1000])

@@ -44,13 +44,25 @@ def test_llm_request_layout_matches_training():
     assert req["temperature"] == 0 and req["max_tokens"] == 512
 
 
-def test_impact_table_complete_and_needs_check():
+def test_impact_table_complete_and_reviewed_by_author():
     t = ImpactTable(Settings().impact_table)
     for s in SPECIES:
         for st in STAGES:
             i = t.lookup(s, st)
-            assert i["sentence"] and i["source_url"].startswith("http") and i["impact_status"] == "needs_check"
+            # REVIEWED_BY_AUTHOR in the table -> contract v1 value "checked"
+            assert i["sentence"] and i["source_url"].startswith("http") and i["impact_status"] == "checked"
+            assert "orningglor" not in i["sentence"]
+    assert {r["status"] for r in t.rows.values()} == {"REVIEWED_BY_AUTHOR"}
     assert t.lookup("Dandelion", "Vegetative") is None
+
+
+def test_impact_table_rejects_unknown_status(tmp_path):
+    import pytest
+    src = open(Settings().impact_table, encoding="utf-8").read()
+    bad = tmp_path / "bad.csv"
+    bad.write_text(src.replace("REVIEWED_BY_AUTHOR", "MAYBE", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown status"):
+        ImpactTable(bad)
 
 
 def test_rle_roundtrip():
