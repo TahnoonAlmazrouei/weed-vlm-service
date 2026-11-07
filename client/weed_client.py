@@ -1,0 +1,59 @@
+"""Tiny dependency-free Python client for the Weed VLM service (contract v1).
+
+    from weed_client import WeedClient, decode_rle
+    answer = WeedClient("http://localhost:8000").analyze("photo.jpg")
+    for d in answer["detections"]:
+        print(d["species"], d["stage"], d["box_xyxy"])
+"""
+
+import json
+import mimetypes
+import urllib.request
+import uuid
+from pathlib import Path
+
+
+class WeedClient:
+    def __init__(self, base_url="http://localhost:8000", timeout_s=180):
+        self.base_url = base_url.rstrip("/")
+        self.timeout_s = timeout_s
+
+    def _get(self, path):
+        with urllib.request.urlopen(self.base_url + path, timeout=self.timeout_s) as r:
+            return json.load(r)
+
+    def health(self):
+        return self._get("/health")
+
+    def version(self):
+        return self._get("/version")
+
+    def analyze(self, photo, return_mask="rle"):
+        path = Path(photo)
+        boundary = uuid.uuid4().hex
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{path.name}"\r\n'
+                f"Content-Type: {ctype}\r\n\r\n").encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(f"{self.base_url}/analyze?return_mask={return_mask}", data=body,
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
+            return json.load(r)
+
+
+def decode_rle(mask):
+    """mask {"format":"rle","size":[h,w],"counts":[...]} -> list of rows of 0/1 (no numpy needed)."""
+    h, w = mask["size"]
+    flat = [0] * (h * w)
+    pos, value = 0, 0
+    for c in mask["counts"]:
+        if value:
+            flat[pos:pos + c] = [1] * c
+        pos += c
+        value = 1 - value
+    return [[flat[x * h + y] for x in range(w)] for y in range(h)]  # column-major -> rows
+
+
+if __name__ == "__main__":
+    import sys
+    print(json.dumps(WeedClient(sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8000")
+                     .analyze(sys.argv[1], return_mask="none"), indent=2))
