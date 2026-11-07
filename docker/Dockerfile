@@ -25,8 +25,9 @@ COPY docs ./docs
 RUN useradd --create-home --uid 10001 app
 USER app
 
-ENV LLM_URL=http://llm:8080 SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION=weed_vlm_v1-Q4_K_M
+ENV MODELS_DIR=/models LLM_MODEL=weed_vlm_v1-Q4_K_M.gguf LLM_URL=http://llm:8080 SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION=weed_vlm_v1-Q4_K_M
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/version',timeout=4).status==200 else 1)"
+# healthy only when /health says ok (model server up, all model files present)
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=2 \
+  CMD python -c "import json,urllib.request,sys; sys.exit(0 if json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=4))['status']=='ok' else 1)"
 CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000"]

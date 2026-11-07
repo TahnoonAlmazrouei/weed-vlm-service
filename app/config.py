@@ -17,6 +17,9 @@ class Settings:
     sam_checkpoint: str = "/models/sam2.1_hiera_tiny.pt"
     impact_table: str = str(DATA / "impact_table.csv")
     max_upload_mb: float = 20.0
+    models_dir: str = ""  # if set (the Docker image sets /models), check the model files below at startup
+    llm_model: str = "weed_vlm_v1-Q4_K_M.gguf"
+    llm_mmproj: str = "mmproj-weed_vlm_v1-F16.gguf"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -30,4 +33,7 @@ class Settings:
             sam_checkpoint=env("SAM_CHECKPOINT", cls.sam_checkpoint),
             impact_table=env("IMPACT_TABLE", cls.impact_table),
             max_upload_mb=float(env("MAX_UPLOAD_MB", cls.max_upload_mb)),
+            models_dir=env("MODELS_DIR", cls.models_dir),
+            llm_model=env("LLM_MODEL", cls.llm_model),
+            llm_mmproj=env("LLM_MMPROJ", cls.llm_mmproj),
         )

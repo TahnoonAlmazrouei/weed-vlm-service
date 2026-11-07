@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <title>Illustration of a /describe result: a weed tinted in its species colour, with a box and a label</title>
+  <defs>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a6f4e"/><stop offset="1" stop-color="#6b5439"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="#ffffff"/>
+  <!-- "photo" -->
+  <rect x="20" y="20" width="600" height="340" rx="10" fill="url(#soil)"/>
+  <g fill="#4f8a3c" opacity="0.9">
+    <ellipse cx="90" cy="300" rx="26" ry="9" transform="rotate(-25 90 300)"/>
+    <ellipse cx="560" cy="80" rx="22" ry="8" transform="rotate(30 560 80)"/>
+    <ellipse cx="520" cy="300" rx="28" ry="9" transform="rotate(-10 520 300)"/>
+  </g>
+  <!-- the weed: leaves + tall seed heads -->
+  <g stroke="#3f7a2e" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M300 300 C 295 230, 285 170, 270 110"/>
+    <path d="M320 300 C 322 230, 330 160, 345 100"/>
+    <path d="M310 300 C 310 240, 312 180, 312 120"/>
+  </g>
+  <g fill="#5b9a3f">
+    <ellipse cx="270" cy="270" rx="55" ry="12" transform="rotate(-20 270 270)"/>
+    <ellipse cx="355" cy="265" rx="55" ry="12" transform="rotate(18 355 265)"/>
+    <ellipse cx="310" cy="235" rx="45" ry="10" transform="rotate(-5 310 235)"/>
+    <circle cx="270" cy="108" r="9"/><circle cx="345" cy="98" r="9"/><circle cx="312" cy="118" r="9"/>
+  </g>
+  <!-- mask tint in the species colour (Congress_Grass = brown #8B4513), 45% -->
+  <g fill="#8B4513" opacity="0.45">
+    <ellipse cx="270" cy="270" rx="55" ry="12" transform="rotate(-20 270 270)"/>
+    <ellipse cx="355" cy="265" rx="55" ry="12" transform="rotate(18 355 265)"/>
+    <ellipse cx="310" cy="235" rx="45" ry="10" transform="rotate(-5 310 235)"/>
+    <circle cx="270" cy="108" r="9"/><circle cx="345" cy="98" r="9"/><circle cx="312" cy="118" r="9"/>
+    <rect x="266" y="110" width="84" height="190" rx="20" opacity="0.6"/>
+  </g>
+  <!-- box with dark halo + label -->
+  <rect x="205" y="82" width="215" height="230" fill="none" stroke="#141917" stroke-width="6"/>
+  <rect x="205" y="82" width="215" height="230" fill="none" stroke="#8B4513" stroke-width="3"/>
+  <rect x="205" y="50" width="246" height="30" fill="#141917" stroke="#8B4513" stroke-width="2"/>
+  <text x="215" y="71" font-size="16" fill="#ffffff">Congress_Grass · Flowering_Seeding</text>
+  <text x="320" y="388" font-size="13" fill="#5d6862" text-anchor="middle">Illustration (a drawing, not a real photo) of the overlay picture from /describe and /ui</text>
+</svg>
