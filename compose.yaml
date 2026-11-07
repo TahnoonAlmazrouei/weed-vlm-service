@@ -1,0 +1,60 @@
+# Weed VLM service. Put the model files in ./models (scripts/download_models.sh), then:
+#   docker compose --profile gpu up -d     # NVIDIA GPU
+#   docker compose --profile cpu up -d     # no GPU (slower)
+#   curl -F image=@photo.jpg http://localhost:8000/analyze
+# Optional bigger model: LLM_MODEL=weed_vlm_v1-Q8_0.gguf MODEL_VERSION=weed_vlm_v1-Q8_0 docker compose --profile gpu up -d
+
+x-llm-common: &llm-common
+  volumes:
+    - ./models:/models:ro
+  networks:
+    default:
+      aliases: [llm]
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/health"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
+
+services:
+  llm-gpu:
+    <<: *llm-common
+    profiles: [gpu]
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b12169
+    # image tokens 64..600 = training pixel limits 65536..614656 / (32*32)
+    command: ["-m", "/models/${LLM_MODEL:-weed_vlm_v1-Q4_K_M.gguf}", "--mmproj", "/models/mmproj-weed_vlm_v1-F16.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600", "-ngl", "99"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  llm-cpu:
+    <<: *llm-common
+    profiles: [cpu]
+    image: ghcr.io/ggml-org/llama.cpp:server-b12169
+    command: ["-m", "/models/${LLM_MODEL:-weed_vlm_v1-Q4_K_M.gguf}", "--mmproj", "/models/mmproj-weed_vlm_v1-F16.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600"]
+
+  app:
+    profiles: [gpu, cpu]
+    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      LLM_URL: http://llm:8080
+      MODEL_VERSION: ${MODEL_VERSION:-weed_vlm_v1-Q4_K_M}
+      SAM_DEVICE: cpu
+      SAM_CHECKPOINT: /models/sam2.1_hiera_tiny.pt
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      llm-gpu: {condition: service_healthy, required: false}
+      llm-cpu: {condition: service_healthy, required: false}
+    restart: unless-stopped
