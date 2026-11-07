@@ -37,8 +37,11 @@ class FakeSam:
         return out
 
 
-def jpeg_bytes(w, h, orientation=None):
-    im = Image.new("RGB", (w, h), (40, 120, 40))
+def jpeg_bytes(w, h, orientation=None, color=(40, 120, 40), right_color=None):
+    """Plain photo (green by default); right_color paints the right half another colour."""
+    im = Image.new("RGB", (w, h), color)
+    if right_color:
+        im.paste(right_color, (w // 2, 0, w, h))
     buf = io.BytesIO()
     if orientation:
         exif = Image.Exif()

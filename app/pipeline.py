@@ -11,12 +11,13 @@ from . import SCHEMA_VERSION, rle
 from .boxes import to_int_pixels, to_pixels
 from .model_io import SPECIES, load_upright, model_jpeg
 from .parser import parse
+from .plant_check import check as plant_check
 
 NO_WEEDS_WARNING = (
     "The model never answers 'no weeds': on 300 weed-free internal test photos it reported at least one "
     "weed on every photo. Treat detections on clean fields with caution."
 )
-IMPACT_WARNING = "Impact sentences are sourced but not yet expert-checked (impact_status: needs_check)."
+IMPACT_WARNING = "Impact sentences are sourced and reviewed by the author, not by an agronomist."
 MASK_MODES = ("rle", "png", "none")
 
 
@@ -26,12 +27,21 @@ def _png(mask):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def analyze(data: bytes, llm, sam, impact, model_version: str, return_mask: str = "rle"):
+MASKS_OFF_WARNING = "Masks are disabled on this server (SAM_ENABLED=0)."
+
+
+def analyze(data: bytes, llm, sam, impact, model_version: str, return_mask: str = "rle",
+            masks_off_warning: str = MASKS_OFF_WARNING, extras: dict | None = None):
+    """Contract v1 answer. If `extras` is a dict, it also receives the upright PIL photo ("image"), the model-size
+    boolean masks by species ("masks") and the plant check by species ("plant_check"), for /describe; the answer
+    itself is unchanged."""
     if return_mask not in MASK_MODES:
         raise ValueError(f"return_mask must be one of {MASK_MODES}")
     t0 = time.perf_counter()
     image, exif_rotated = load_upright(data)
     W, H = image.size
+    if extras is not None:
+        extras.update(image=image, masks={}, plant_check={})
     jpeg, (tw, th) = model_jpeg(image)
     tv = time.perf_counter()
     raw = llm.answer(jpeg)
@@ -65,6 +75,9 @@ def analyze(data: bytes, llm, sam, impact, model_version: str, return_mask: str 
         ts = time.perf_counter()
         small = np.asarray(Image.open(io.BytesIO(jpeg)).convert("RGB"))  # the exact pixels the model saw
         masks = sam.masks(small, [to_pixels(d["box_0_1000"], tw, th) for d in with_box])
+        if extras is not None:
+            extras["masks"] = {d["species"]: m for d, m in zip(with_box, masks, strict=True)}
+            extras["plant_check"] = {d["species"]: plant_check(small, m) for d, m in zip(with_box, masks, strict=True)}
         for d, m in zip(with_box, masks, strict=True):
             up = Image.fromarray(m.astype(np.uint8) * 255).resize((W, H), Image.Resampling.NEAREST)
             full = np.asarray(up) > 0
@@ -75,7 +88,7 @@ def analyze(data: bytes, llm, sam, impact, model_version: str, return_mask: str 
                 d["mask"] = {"format": "png", "data": _png(full)}
         sam_ms = (time.perf_counter() - ts) * 1000
     elif sam is None and with_box:
-        warnings.append("Masks are disabled on this server (SAM_ENABLED=0).")
+        warnings.append(masks_off_warning)
     if any(d["impact"] for d in detections):
         warnings.append(IMPACT_WARNING)
     return {

@@ -41,12 +41,13 @@ services:
 
   app:
     profiles: [gpu, cpu]
-    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-1.0.0}
+    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-1.1.0}
     build:
       context: .
       dockerfile: docker/Dockerfile
     environment:
       LLM_URL: http://llm:8080
+      LLM_MODEL: ${LLM_MODEL:-weed_vlm_v1-Q4_K_M.gguf}   # the app checks this file exists in /models
       MODEL_VERSION: ${MODEL_VERSION:-weed_vlm_v1-Q4_K_M}
       SAM_DEVICE: cpu
       SAM_CHECKPOINT: /models/sam2.1_hiera_tiny.pt

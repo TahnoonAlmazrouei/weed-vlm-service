@@ -1,9 +1,11 @@
 """Tiny dependency-free Python client for the Weed VLM service (contract v1).
 
     from weed_client import WeedClient, decode_rle
-    answer = WeedClient("http://localhost:8000").analyze("photo.jpg")
+    client = WeedClient("http://localhost:8000")
+    answer = client.analyze("photo.jpg")
     for d in answer["detections"]:
         print(d["species"], d["stage"], d["box_xyxy"])
+    print(client.describe("photo.jpg")["text"])
 """
 
 import json
@@ -29,12 +31,20 @@ class WeedClient:
         return self._get("/version")
 
     def analyze(self, photo, return_mask="rle"):
+        """Full contract v1 answer."""
+        return self._post_photo(f"/analyze?return_mask={return_mask}", photo)
+
+    def describe(self, photo, include_analysis=False):
+        """{"text", "legend", "overlay_png_base64", "warnings"} (+ "analysis" if include_analysis)."""
+        return self._post_photo("/describe" + ("?include=analysis" if include_analysis else ""), photo)
+
+    def _post_photo(self, path_query, photo):
         path = Path(photo)
         boundary = uuid.uuid4().hex
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{path.name}"\r\n'
                 f"Content-Type: {ctype}\r\n\r\n").encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
-        req = urllib.request.Request(f"{self.base_url}/analyze?return_mask={return_mask}", data=body,
+        req = urllib.request.Request(self.base_url + path_query, data=body,
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
             return json.load(r)

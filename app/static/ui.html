@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weed finder</title>
+<style>
+  :root {
+    --bg: #f6f7f5; --card: #ffffff; --text: #1c211e; --muted: #5d6862; --line: #dfe4e0;
+    --accent: #2f7d4f; --accent-text: #ffffff; --error-bg: #fdecec; --error: #a3261f; --drop: #eef4ef;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141816; --card: #1d2220; --text: #e6ebe7; --muted: #9aa59f; --line: #313935;
+            --accent: #4fae76; --accent-text: #0d1310; --error-bg: #3a1d1b; --error: #ffb4ab; --drop: #1f2a24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 20px; text-align: center;
+          background: var(--drop); cursor: pointer; }
+  #drop.over { border-color: var(--accent); }
+  #drop img { max-width: 100%; max-height: 260px; border-radius: 8px; display: block; margin: 0 auto 8px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { font: inherit; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  video { width: 100%; max-height: 360px; border-radius: 8px; background: #000; margin-top: 12px; }
+  .error { background: var(--error-bg); color: var(--error); border-radius: 8px; padding: 10px 14px; margin-top: 12px; }
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-top: 12px; }
+  .spinner { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent);
+             border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #result { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+  @media (max-width: 760px) { #result { grid-template-columns: 1fr; } }
+  #overlay { width: 100%; border-radius: 8px; display: block; }
+  #legend { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  #legend li { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .swatch { flex: 0 0 16px; width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.3); }
+  #text p { margin: 0 0 12px; }
+  footer { margin-top: 32px; text-align: center; font-size: .8rem; color: var(--muted); }
+  footer a { color: var(--muted); }
+  #about { max-width: 640px; margin: 10px auto 0; text-align: left; background: var(--card); border: 1px solid var(--line);
+           border-radius: 10px; padding: 12px 16px; }
+  #about ul { margin: 0; padding-left: 18px; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); }
+  pre { overflow: auto; max-height: 420px; font-size: .8rem; background: var(--bg); padding: 12px; border-radius: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Weed finder</h1>
+  <p class="sub">Take or choose a field photo. The service marks each weed species it recognises (20 species) and explains what it found.</p>
+
+  <section class="card">
+    <div id="drop" tabindex="0" role="button" aria-label="Choose or drop a photo">
+      <img id="preview" alt="Selected photo" hidden>
+      <div id="dropText"><strong>Drop a photo here</strong> or click to choose one</div>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+    <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+    <div class="buttons">
+      <button id="useCamera" type="button">Use camera</button>
+      <button id="webcam" type="button">Webcam</button>
+      <button id="snap" type="button" hidden>Take photo</button>
+      <button id="analyze" class="primary" type="button" disabled>Analyze</button>
+    </div>
+    <video id="video" autoplay playsinline muted hidden></video>
+    <div id="loading" class="loading" hidden><div class="spinner"></div><span>Analyzing… this takes a few seconds (longer without a GPU).</span></div>
+    <div id="error" class="error" role="alert" hidden></div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card"><img id="overlay" alt="Photo with the weeds marked"></div>
+    <div class="card">
+      <ul id="legend" aria-label="Colour legend"></ul>
+      <div id="text"></div>
+    </div>
+  </section>
+
+  <details id="detailsBox" hidden>
+    <summary>Show details (JSON)</summary>
+    <pre id="json"></pre>
+  </details>
+
+  <footer>
+    <a href="#" id="aboutLink" aria-expanded="false" aria-controls="about">About this model</a>
+    <div id="about" hidden>
+      <ul>
+        <li>The model names a weed even when there is none, for example on a clean field. A plant check hides answers on photos without green plants, but not on photos with green objects or crops, so check the picture before acting.</li>
+        <li>Impact sentences are sourced and reviewed by the author, not by an agronomist.</li>
+      </ul>
+    </div>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let photo = null;      // Blob to send
+let stream = null;     // webcam stream
+
+function setPhoto(blob) {
+  photo = blob;
+  const img = $("preview");
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(blob);
+  img.hidden = false;
+  $("dropText").textContent = "Photo ready. Click to choose another.";
+  $("analyze").disabled = false;
+  showError("");
+}
+
+function showError(msg) { $("error").textContent = msg; $("error").hidden = !msg; }
+
+$("drop").addEventListener("click", () => $("file").click());
+$("drop").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") $("file").click(); });
+$("file").addEventListener("change", (e) => e.target.files[0] && setPhoto(e.target.files[0]));
+$("camera").addEventListener("change", (e) => e.target.files[0] && setPhoto(e.target.files[0]));
+$("useCamera").addEventListener("click", () => $("camera").click());
+
+["dragenter", "dragover"].forEach((t) => $("drop").addEventListener(t, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => $("drop").addEventListener(t, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith("image/")) setPhoto(f); else showError("Please drop an image file.");
+});
+
+$("webcam").addEventListener("click", async () => {
+  if (stream) { stopWebcam(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showError("The webcam needs a secure page: open this page as http://localhost:8000/ui on the same computer, or use “Use camera” / choose a photo.");
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    $("video").srcObject = stream; $("video").hidden = false; $("snap").hidden = false;
+    $("webcam").textContent = "Close webcam"; showError("");
+  } catch (err) {
+    showError("Could not open the webcam: " + err.message);
+  }
+});
+
+function stopWebcam() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; $("video").hidden = true; $("snap").hidden = true; $("webcam").textContent = "Webcam";
+}
+
+$("snap").addEventListener("click", () => {
+  const v = $("video"), c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob((b) => { setPhoto(b); stopWebcam(); }, "image/jpeg", 0.95);
+});
+
+$("aboutLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  const open = $("about").hidden; $("about").hidden = !open; $("aboutLink").setAttribute("aria-expanded", String(open));
+});
+
+$("analyze").addEventListener("click", async () => {
+  if (!photo) return;
+  $("analyze").disabled = true; $("loading").hidden = false; showError("");
+  try {
+    const form = new FormData();
+    form.append("image", photo, photo.name || "photo.jpg");
+    const res = await fetch("describe?include=analysis", { method: "POST", body: form });
+    let body = null;
+    try { body = await res.json(); } catch { /* not JSON */ }
+    if (!res.ok) {
+      const detail = body && body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : res.statusText;
+      const hint = res.status === 502 ? " The model server may still be starting; check /health." : "";
+      throw new Error(`Error ${res.status}: ${detail}.${hint}`);
+    }
+    showResult(body);
+  } catch (err) {
+    showError(err.message.startsWith("Error") ? err.message : "Could not reach the service: " + err.message);
+  } finally {
+    $("analyze").disabled = false; $("loading").hidden = true;
+  }
+});
+
+function showResult(d) {
+  $("overlay").src = "data:image/png;base64," + d.overlay_png_base64;
+  const ul = $("legend"); ul.replaceChildren();
+  for (const item of d.legend) {
+    const li = document.createElement("li");
+    const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = item.color_hex;
+    const name = document.createElement("span"); name.textContent = item.display_name;
+    li.append(sw, name); ul.append(li);
+  }
+  const t = $("text"); t.replaceChildren();
+  for (const para of d.text.split(/\n\n+/)) { const p = document.createElement("p"); p.textContent = para; t.append(p); }
+  const shown = { ...d, overlay_png_base64: d.overlay_png_base64.slice(0, 60) + "… (" + d.overlay_png_base64.length + " characters)" };
+  $("json").textContent = JSON.stringify(shown, null, 2);
+  $("result").hidden = false; $("detailsBox").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+</script>
+</body>
+</html>
