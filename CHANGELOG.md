@@ -2,6 +2,28 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [1.1.0] - 2026-11-07
+
+Same model and same `/analyze` fields (contract v1, `schema_version` "1"); two values change (see Changed). Includes the onboarding fixes planned as 1.0.1, which was never released.
+
+Added
+- `POST /describe`: one photo in; a `text` with one paragraph per species from a fixed template (display name, growth stage, the impact sentence for that species and stage, its source; no model-written text), a colour `legend`, an overlay PNG (species-coloured mask, box and display name; longest side at most 1280 px) and the `warnings`. `?include=analysis` also returns the full `/analyze` answer without a second model call.
+- `GET /ui`: a single web page to try the service: choose, drop or take a photo (phone camera, or webcam on localhost), then see the marked-up picture next to the colour legend and the text, the warnings in small grey type, and a "Show details (JSON)" view.
+- Plant check in `/describe` and `/ui`: a detection is hidden when fewer than 5% of its mask pixels are clearly green (Excess Green 2G-R-B > 20); if all are hidden the text says no known weed species was found. Chosen on validation data: hides 8 of 1,376 correct validation detections (0.58%), cleared 10 of 14 real no-plant photos and 5 of 8 synthetic non-plant images. `/analyze` is not filtered. `?include=analysis` also returns the per-detection `plant_check`.
+- `app/data/species_colors.csv`: one fixed colour per species (the training colour table) and a friendly display name, used only by `/describe` and `/ui`.
+
+Changed
+- All 60 impact sentences were reviewed by the author: table status `REVIEWED_BY_AUTHOR`, reported as `impact_status: "checked"` (contract v1 value); the warning now reads "Impact sentences are sourced and reviewed by the author, not by an agronomist." Spelling "Morning glory" fixed in three sentences.
+- `/ui` no longer shows the warnings under the text; an "About this model" link at the bottom shows the two limitations. The JSON answers still contain `warnings`.
+
+Fixed
+- The app no longer crashes when model files are missing: it starts, logs "SERVICE NOT READY" with the missing files and the fix, and `/health` returns `status: "degraded"` with a new `problems` list (also for an unreachable or still-loading model server).
+- The app container is "healthy" only when `/health` says `ok` (checked every 15 s), so `docker compose ps` shows the problem.
+- When SAM failed to load, answers warn "SAM did not load" instead of "SAM_ENABLED=0".
+
+Docs
+- README rewritten for first-time users: before you start (Docker, NVIDIA Container Toolkit, `docker login ghcr.io` with a classic `read:packages` token, `hf` install and login with a Read token, `Sgp26-winners` membership), run, use, stop, troubleshooting. The full JSON example, speeds and options moved to `docs/INTEGRATION.md`, which now also documents `/describe` and `/ui`.
+
 ## [1.0.0] - 2026-11-07
 
 First release.
