@@ -76,7 +76,7 @@ Full schema: `docs/contract_v2.schema.json`.
                 "impact_status": "needs_check"}}
   ],
   "summary": {"weeds_found": true, "plant_count": 3, "species_count": 1, "text": "3 weed plants of 1 species found: 3 Waterhemp."},
-  "warnings": ["The model finds about half of the weed plants (plant recall 52% on 300 validation photos) and often misses tiny seedlings; on weed-free validation photos it reported a weed on 3%. Counts are a lower bound.",
+  "warnings": ["The model finds fewer than half of the weed plants (plant recall 45% on 1,159 held-out validation photos) and often misses tiny seedlings; on weed-free held-out photos it reported a weed on 7%. Counts are a lower bound.",
                "Impact texts are drafts written from the cited sources; they still need the author's review and are not checked by an agronomist."],
   "debug": {"answer_complete": true, "cut_off": false, "new_tokens": 119, "model_objects": 3, "plants_kept": 3,
             "max_plants_per_species": 10, "dropped": [], "notes": [], "raw_answer": "[{\"species\": \"Waterhemp\", ...}]"},
@@ -114,7 +114,7 @@ Full schema: `docs/contract_v2.schema.json`.
 | `LLM_DRY` | `0` | `1` sends llama.cpp's DRY sampler (not used: it changed 31 of 295 normal validation answers) |
 | `SAM_CLEANUP` | `0` | `1` = mask clean-up (one plant per pixel); not better on validation |
 | `SAM_DEVICE` | `cpu` | `cuda` only if the GPU has room next to the model |
-| `APP_TAG` | `2.0.0` | App image tag |
+| `APP_TAG` | `2.0.1` | App image tag |
 | `HF_REPO` | `Sgp26-winners/weed-vlm-qwen3vl4b` | Model repo used by `download_models.sh` |
 
 The llama-server flags in `compose.yaml` include `--cache-ram 0`: without it, llama.cpp b12169 keeps up to 8 GB of old prompts in RAM and was killed by the out-of-memory killer after ~80 photos on an 8 GB-RAM laptop.

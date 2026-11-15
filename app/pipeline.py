@@ -16,8 +16,8 @@ from .parser import MAX_PER_SPECIES, parse
 from .species import display_names
 
 LIMITS_WARNING = (
-    "The model finds about half of the weed plants (plant recall 52% on 300 validation photos) and often misses tiny "
-    "seedlings; on weed-free validation photos it reported a weed on 3%. Counts are a lower bound."
+    "The model finds fewer than half of the weed plants (plant recall 45% on 1,159 held-out validation photos) and "
+    "often misses tiny seedlings; on weed-free held-out photos it reported a weed on 7%. Counts are a lower bound."
 )
 IMPACT_WARNING_DRAFT = ("Impact texts are drafts written from the cited sources; they still need the author's review "
                         "and are not checked by an agronomist.")

@@ -9,7 +9,7 @@ It runs on your computer in Docker, with or without an NVIDIA GPU, and answers i
 
 > 3 Waterhemp weeds (plants 1-3). They are currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but its tiny seedlings are highly susceptible to rotary hoeing. It can keep emerging into late July, so continue in-row weeding as long as possible to remove later flushes. (Source: Waterhemp, Cornell University CALS, Weed Science.)
 
-Version 2.0 uses the 8B v2 model and a new answer format (one entry per plant); see [CHANGELOG.md](CHANGELOG.md). It finds about half of the plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
+Version 2.0 uses the 8B v2 model and a new answer format (one entry per plant); see [CHANGELOG.md](CHANGELOG.md). On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
 
 ## Before you start (one time)
 

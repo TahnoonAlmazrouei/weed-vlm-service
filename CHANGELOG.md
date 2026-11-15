@@ -2,6 +2,13 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.0.1] - 2026-11-15
+
+Documentation and warning text only; same model, code paths, settings and answer format (`schema_version` "2").
+
+- Headline accuracy is now the held-out `val_final` set (1,159 photos, scored once with the released 2.0.0): plant F1 0.512, plant recall 45%, species F1 0.800, 7.2% false alarms on weed-free photos; by source and on mixed-species photos in MODEL_CARD.md. The `val_select_300` numbers stay next to them as the development set.
+- The always-present limits warning (`/analyze`, `/describe`) and the `/ui` "About this model" text quote the held-out numbers (recall 45%, weed on 7% of weed-free photos) instead of the development ones (52%, 3%).
+
 ## [2.0.0] - 2026-11-15
 
 Breaking: new model and answer format (`schema_version` "2").
