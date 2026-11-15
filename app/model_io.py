@@ -1,8 +1,8 @@
 """Everything that must match training exactly: species list, prompt, generation settings, photo resize.
 
-Sources (SGP repo): data/vlm_weed_v2/build.py (photo_size, LANCZOS, JPEG q93 4:4:4, PHOTO_PROMPT),
-outputs/vlm_ft_qwen3_4b_v3_20261105 predict.yaml (greedy, 512 new tokens), Stage 8 Step 2 gate
-(llama-server message layout: image, then "\\n" + prompt; no system message).
+Sources (SGP repo): data/vlm_weed_v2/build.py (photo_size, LANCZOS, JPEG q93 4:4:4), data/vlm_weed_v4_qwen3/build.py
+(v2 prompt NEW_PROMPT: "... bounding box of each plant."; at most 10 plants per species), kit_8b_v5 predict path
+(greedy decoding), Stage 8 Step 2 gate (llama-server message layout: image, then "\\n" + prompt; no system message).
 """
 
 import io
@@ -20,9 +20,14 @@ STAGES = ["Vegetative", "Flowering_Seeding", "Uncertain"]
 
 PHOTO_PROMPT = (
     "Find the weeds in this photo. For each weed species, give the species, growth stage "
-    "(Vegetative, Flowering_Seeding or Uncertain) and bounding box of its largest plant."
+    "(Vegetative, Flowering_Seeding or Uncertain) and bounding box of each plant."
 )
-GENERATION = dict(temperature=0, top_k=1, top_p=1.0, min_p=0.0, repeat_penalty=1.0, seed=42, max_tokens=512)
+MAX_NEW_TOKENS = 1024  # normal answers on val_select_300 stay under ~680 tokens; a looping answer is cut here
+GENERATION = dict(temperature=0, top_k=1, top_p=1.0, min_p=0.0, repeat_penalty=1.0, seed=42, max_tokens=MAX_NEW_TOKENS)
+# llama.cpp DRY sampler, llama.cpp's documented example values (dry_multiplier 0.8, base 1.75, allowed length 2,
+# penalty window 4096 = the whole -c 4096 context (b12169 rejects -1), default sequence breakers). Only when
+# Settings.llm_dry is on.
+DRY = dict(dry_multiplier=0.8, dry_base=1.75, dry_allowed_length=2, dry_penalty_last_n=4096)
 
 
 def photo_size(native_size):

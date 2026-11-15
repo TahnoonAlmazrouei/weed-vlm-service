@@ -1,0 +1,496 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/TahnoonAlmazrouei/weed-vlm-service/docs/contract_v2.schema.json",
+ "title": "Weed VLM service: POST /analyze answer, schema v2 (service 2.x)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "model_version",
+  "image",
+  "plants",
+  "species_summary",
+  "summary",
+  "warnings",
+  "debug",
+  "timings_ms"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "2"
+  },
+  "model_version": {
+   "type": "string",
+   "description": "e.g. weed_vlm_v2-Q4_K_M"
+  },
+  "image": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "width",
+    "height",
+    "exif_rotated"
+   ],
+   "properties": {
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Width of the UPRIGHT photo (after EXIF rotation)"
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "exif_rotated": {
+     "type": "boolean",
+     "description": "True if the photo was rotated/mirrored upright from its EXIF orientation; all boxes and masks are in the upright frame"
+    }
+   }
+  },
+  "plants": {
+   "type": "array",
+   "description": "One entry per plant, numbered 1..n (the numbers drawn on the /describe overlay). Grouped by species in order of first appearance, largest box first; at most 10 per species. Empty on a weed-free photo.",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "number",
+     "species",
+     "scientific_name",
+     "stage",
+     "box_xyxy",
+     "box_0_1000",
+     "mask_area_px",
+     "mask"
+    ],
+    "properties": {
+     "number": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "species": {
+      "enum": [
+       "MorningGlory",
+       "Goosegrass",
+       "Creeping thistle",
+       "Small geranium",
+       "German chamomile",
+       "Ragweed",
+       "Thorn apple",
+       "Waterhemp",
+       "SpottedSpurge",
+       "Carpetweed",
+       "White goosefoot",
+       "Hybrid goosefoot",
+       "Cockspur grass",
+       "Red-root amaranth",
+       "Benghal Dayflower",
+       "Burclover",
+       "Rice_Sedge",
+       "Common_Mallow",
+       "Congress_Grass",
+       "Horse_Purslane"
+      ]
+     },
+     "scientific_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "stage": {
+      "enum": [
+       "Vegetative",
+       "Flowering_Seeding",
+       "Uncertain"
+      ],
+      "description": "an invalid stage from the model is reported as Uncertain (see debug.notes)"
+     },
+     "box_xyxy": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Pixel box [x1, y1, x2, y2] in the upright photo (half-open, outward-rounded)"
+     },
+     "box_0_1000": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1000
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "The model's box, 0-1000 relative to image width/height, clipped to 0-1000"
+     },
+     "mask_area_px": {
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "integer",
+        "minimum": 0
+       }
+      ],
+      "description": "pixels of this plant's mask in the upright photo; null when masks are disabled"
+     },
+     "mask": {
+      "description": "null when return_mask=none or masks are disabled",
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "format",
+         "size",
+         "counts"
+        ],
+        "properties": {
+         "format": {
+          "const": "rle"
+         },
+         "size": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[height, width]"
+         },
+         "counts": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "description": "COCO uncompressed RLE, column-major, starts with a run of 0s"
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "format",
+         "data"
+        ],
+        "properties": {
+         "format": {
+          "const": "png"
+         },
+         "data": {
+          "type": "string",
+          "description": "base64 PNG, 0 = background, 255 = plant, same size as the upright photo"
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "species_summary": {
+   "type": "array",
+   "description": "One entry per species found, in plant-number order",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "species",
+     "scientific_name",
+     "count",
+     "count_by_stage",
+     "most_advanced_stage",
+     "plant_numbers",
+     "impact"
+    ],
+    "properties": {
+     "species": {
+      "enum": [
+       "MorningGlory",
+       "Goosegrass",
+       "Creeping thistle",
+       "Small geranium",
+       "German chamomile",
+       "Ragweed",
+       "Thorn apple",
+       "Waterhemp",
+       "SpottedSpurge",
+       "Carpetweed",
+       "White goosefoot",
+       "Hybrid goosefoot",
+       "Cockspur grass",
+       "Red-root amaranth",
+       "Benghal Dayflower",
+       "Burclover",
+       "Rice_Sedge",
+       "Common_Mallow",
+       "Congress_Grass",
+       "Horse_Purslane"
+      ]
+     },
+     "scientific_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "count_by_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "Vegetative",
+       "Flowering_Seeding",
+       "Uncertain"
+      ],
+      "properties": {
+       "Vegetative": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "Flowering_Seeding": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "Uncertain": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     },
+     "most_advanced_stage": {
+      "enum": [
+       "Vegetative",
+       "Flowering_Seeding",
+       "Uncertain"
+      ],
+      "description": "Flowering_Seeding > Vegetative > Uncertain"
+     },
+     "plant_numbers": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "minItems": 1
+     },
+     "impact": {
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "stage",
+         "text",
+         "source_title",
+         "source_publisher",
+         "source_url",
+         "year",
+         "impact_status"
+        ],
+        "properties": {
+         "stage": {
+          "enum": [
+           "Vegetative",
+           "Flowering_Seeding",
+           "Uncertain"
+          ],
+          "description": "the stage the text is for: the species' most advanced stage in this photo"
+         },
+         "text": {
+          "type": "string"
+         },
+         "source_title": {
+          "type": "string"
+         },
+         "source_publisher": {
+          "type": "string"
+         },
+         "source_url": {
+          "type": "string"
+         },
+         "year": {
+          "oneOf": [
+           {
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "impact_status": {
+          "enum": [
+           "needs_check",
+           "checked"
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "weeds_found",
+    "plant_count",
+    "species_count",
+    "text"
+   ],
+   "properties": {
+    "weeds_found": {
+     "type": "boolean"
+    },
+    "plant_count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "species_count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "text": {
+     "type": "string",
+     "description": "\"No weeds found.\" on a weed-free photo"
+    }
+   }
+  },
+  "warnings": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1,
+   "description": "Always includes the model's limits note"
+  },
+  "debug": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "answer_complete",
+    "cut_off",
+    "new_tokens",
+    "model_objects",
+    "plants_kept",
+    "max_plants_per_species",
+    "dropped",
+    "notes",
+    "raw_answer"
+   ],
+   "properties": {
+    "answer_complete": {
+     "type": "boolean",
+     "description": "the model closed its JSON list"
+    },
+    "cut_off": {
+     "type": "boolean",
+     "description": "generation stopped at the token limit"
+    },
+    "new_tokens": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "model_objects": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "complete objects read from the answer"
+    },
+    "plants_kept": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_plants_per_species": {
+     "type": "integer"
+    },
+    "dropped": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "object_index",
+       "code",
+       "reason",
+       "object"
+      ],
+      "properties": {
+       "object_index": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "code": {
+        "enum": [
+         "not_object",
+         "unknown_species",
+         "bad_box",
+         "empty_box",
+         "duplicate",
+         "over_cap"
+        ]
+       },
+       "reason": {
+        "type": "string"
+       },
+       "object": {}
+      }
+     }
+    },
+    "notes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "kept objects that were changed (box clipped, stage set to Uncertain, extra keys)"
+    },
+    "raw_answer": {
+     "type": "string"
+    }
+   }
+  },
+  "timings_ms": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vlm",
+    "sam",
+    "total"
+   ],
+   "properties": {
+    "vlm": {
+     "type": "number",
+     "minimum": 0
+    },
+    "sam": {
+     "type": "number",
+     "minimum": 0
+    },
+    "total": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

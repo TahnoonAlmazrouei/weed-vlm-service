@@ -1,10 +1,11 @@
-"""Tiny dependency-free Python client for the Weed VLM service (contract v1).
+"""Tiny dependency-free Python client for the Weed VLM service (schema v2, service 2.x).
 
     from weed_client import WeedClient, decode_rle
     client = WeedClient("http://localhost:8000")
     answer = client.analyze("photo.jpg")
-    for d in answer["detections"]:
-        print(d["species"], d["stage"], d["box_xyxy"])
+    print(answer["summary"]["text"])
+    for p in answer["plants"]:
+        print(p["number"], p["species"], p["stage"], p["box_xyxy"])
     print(client.describe("photo.jpg")["text"])
 """
 
@@ -31,7 +32,7 @@ class WeedClient:
         return self._get("/version")
 
     def analyze(self, photo, return_mask="rle"):
-        """Full contract v1 answer."""
+        """Full schema v2 answer: plants, species_summary, summary, warnings, debug, timings_ms."""
         return self._post_photo(f"/analyze?return_mask={return_mask}", photo)
 
     def describe(self, photo, include_analysis=False):

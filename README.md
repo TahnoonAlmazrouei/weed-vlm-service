@@ -2,24 +2,27 @@
 
 ## What it does
 
-Send it a field photo; it finds the weeds (20 species), marks each one in its own colour and tells you its growth stage and why it matters.
+Send it a field photo; it finds the weed plants (20 species), numbers and marks each plant in its species colour, counts them per species and tells you their growth stage and why it matters.
 It runs on your computer in Docker, with or without an NVIDIA GPU, and answers in a web page or as JSON for your app.
 
-![Example result: a Waterhemp plant tinted in its species colour, with a box and a label](docs/images/example_overlay.png)
+![Example result: three Waterhemp plants tinted in their species colour, each with a numbered box](docs/images/example_overlay.png)
 
-> This is a "Waterhemp" weed. It is currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but tiny seedlings are vulnerable to mechanical weeding, making early control valuable. (Source: Cornell University CALS, Weed Science.)
+> 3 Waterhemp weeds (plants 1-3). They are currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but its tiny seedlings are highly susceptible to rotary hoeing. It can keep emerging into late July, so continue in-row weeding as long as possible to remove later flushes. (Source: Waterhemp, Cornell University CALS, Weed Science.)
+
+Version 2.0 uses the 8B v2 model and a new answer format (one entry per plant); see [CHANGELOG.md](CHANGELOG.md). It finds about half of the plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
 
 ## Before you start (one time)
 
 1. **Docker:** install Docker with Compose ([Linux](https://docs.docker.com/engine/install/), or Docker Desktop on Windows/Mac) and check that `docker compose version` works.
 2. **NVIDIA toolkit (GPU only):** install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and check that `docker run --rm --gpus all ubuntu nvidia-smi` lists your GPU. No NVIDIA GPU? Skip this and use `cpu` instead of `gpu` below.
 3. **GitHub image login:** accept the repo invite, create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=weed-vlm-ghcr), then run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` and paste the token as the password.
-4. **Hugging Face login:** send the owner your Hugging Face username and accept the invite to the `Sgp26-winners` organisation. Then install the `hf` tool (`pipx install huggingface_hub`), create a [Read token](https://huggingface.co/settings/tokens) and run `hf auth login`.
+4. **Hugging Face login:** send the owner your Hugging Face username and accept the invite to the `Sgp26-winners` organisation (the private model repo `Sgp26-winners/weed-vlm-qwen3vl4b` holds both v1 and v2). Then install the `hf` tool (`pipx install huggingface_hub`), create a [Read token](https://huggingface.co/settings/tokens) and run `hf auth login`.
+5. **Hardware:** an NVIDIA GPU with 8 GB (the model uses ~6.7 GB) or the `cpu` profile (much slower); about 7 GB of free disk and 6 GB of free RAM.
 
 ## Run it
 
 1. `git clone https://github.com/TahnoonAlmazrouei/weed-vlm-service.git && cd weed-vlm-service`: downloads this repo.
-2. `bash scripts/download_models.sh`: downloads the model files (about 3.5 GB) into `./models` and checks them.
+2. `bash scripts/download_models.sh`: downloads the model files (about 6.3 GB) into `./models` and checks them.
 3. `docker compose --profile gpu pull`: downloads the two container images.
 4. `docker compose --profile gpu up -d`: starts the service in the background.
 5. `docker compose --profile gpu ps`: shows both containers; wait until both say "(healthy)" (30-60 s).
@@ -28,8 +31,8 @@ It runs on your computer in Docker, with or without an NVIDIA GPU, and answers i
 ## Use it
 
 - **In the browser:** open http://localhost:8000/ui, choose or take a photo, press Analyze.
-- **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text, a colour legend and the marked-up picture.
-- **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives boxes, masks and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
+- **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text per species, a colour legend and the picture with numbered plants.
+- **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives the numbered plants (box, mask, stage), a per-species summary and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 ## Stop it
 
@@ -44,6 +47,7 @@ It runs on your computer in Docker, with or without an NVIDIA GPU, and answers i
 | `pull`: "unauthorized" or "denied" | `docker login ghcr.io` with the classic `read:packages` token (step 3) |
 | `up`: "could not select device driver nvidia" | Install the NVIDIA Container Toolkit, or use `--profile cpu` |
 | `ps`: "unhealthy" or "Restarting" | Read `curl -s localhost:8000/health`; usually model files are missing: rerun step 2, then `docker compose --profile gpu up -d --force-recreate` |
+| `llm-gpu` restarts after many photos | Make sure `compose.yaml` passes `--cache-ram 0` to llama-server (it does by default) |
 | Webcam button does nothing | Browsers allow the webcam only on `localhost` or HTTPS; use "Use camera" or choose a file |
 
 ## Links

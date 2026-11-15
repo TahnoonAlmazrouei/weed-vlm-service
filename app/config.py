@@ -4,22 +4,31 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from .model_io import MAX_NEW_TOKENS
+
 DATA = Path(__file__).resolve().parent / "data"
+
+
+def _flag(value, default: bool) -> bool:
+    return default if value is None else value not in ("0", "false", "False", "no", "")
 
 
 @dataclass(frozen=True)
 class Settings:
     llm_url: str = "http://llm:8080"  # llama-server (OpenAI-compatible)
-    llm_timeout_s: float = 120.0
-    model_version: str = "weed_vlm_v1-Q4_K_M"
+    llm_timeout_s: float = 300.0  # a 1024-token answer takes ~25 s on an 8 GB laptop GPU, minutes on a CPU
+    llm_max_tokens: int = MAX_NEW_TOKENS
+    llm_dry: bool = False  # llama.cpp DRY sampler (model_io.DRY); off: it changed 31 of 295 normal val answers
+    model_version: str = "weed_vlm_v2-Q4_K_M"
     sam_enabled: bool = True
     sam_device: str = "cpu"  # cpu | cuda | auto
     sam_checkpoint: str = "/models/sam2.1_hiera_tiny.pt"
-    impact_table: str = str(DATA / "impact_table.csv")
+    sam_cleanup: bool = False  # app.masks clean-up; off: not better than SAM's own mask on val_select_300 (MODEL_CARD)
+    impact_table: str = str(DATA / "impact_table_v2.csv")
     max_upload_mb: float = 20.0
     models_dir: str = ""  # if set (the Docker image sets /models), check the model files below at startup
-    llm_model: str = "weed_vlm_v1-Q4_K_M.gguf"
-    llm_mmproj: str = "mmproj-weed_vlm_v1-F16.gguf"
+    llm_model: str = "weed_vlm_v2-Q4_K_M.gguf"
+    llm_mmproj: str = "weed_vlm_v2-mmproj-F16.gguf"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -27,8 +36,11 @@ class Settings:
         return cls(
             llm_url=env("LLM_URL", cls.llm_url).rstrip("/"),
             llm_timeout_s=float(env("LLM_TIMEOUT_S", cls.llm_timeout_s)),
+            llm_max_tokens=int(env("LLM_MAX_TOKENS", cls.llm_max_tokens)),
+            llm_dry=_flag(env("LLM_DRY"), cls.llm_dry),
             model_version=env("MODEL_VERSION", cls.model_version),
-            sam_enabled=env("SAM_ENABLED", "1") not in ("0", "false", "False"),
+            sam_enabled=_flag(env("SAM_ENABLED"), cls.sam_enabled),
+            sam_cleanup=_flag(env("SAM_CLEANUP"), cls.sam_cleanup),
             sam_device=env("SAM_DEVICE", cls.sam_device),
             sam_checkpoint=env("SAM_CHECKPOINT", cls.sam_checkpoint),
             impact_table=env("IMPACT_TABLE", cls.impact_table),

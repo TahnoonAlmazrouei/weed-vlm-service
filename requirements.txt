@@ -5,3 +5,4 @@ python-multipart==0.0.33
 pillow==12.3.0
 numpy==2.5.4
 httpx==0.28.1
+scipy==1.18.1  # mask clean-up (app/masks.py): connected pieces, holes

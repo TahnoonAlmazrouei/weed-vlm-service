@@ -1,4 +1,4 @@
-"""Onboarding fixes (v1.1.0): missing model files or model server are reported in /health and the startup log."""
+"""Onboarding (since v1.1.0): missing model files or model server are reported in /health and the startup log."""
 
 import logging
 
@@ -22,16 +22,16 @@ def test_missing_model_files_reported_and_logged(tmp_path, caplog):
             h = client.get("/health").json()
     assert h["status"] == "degraded" and h["llm"] is False and h["sam"] is False
     text = "\n".join(h["problems"])
-    for f in ("weed_vlm_v1-Q4_K_M.gguf", "mmproj-weed_vlm_v1-F16.gguf", "sam2.1_hiera_tiny.pt",
+    for f in ("weed_vlm_v2-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf", "sam2.1_hiera_tiny.pt",
               "not reachable", "download_models.sh"):
         assert f in text
     assert text.count("sam2.1_hiera_tiny.pt") == 1  # the SAM file is listed once
-    assert "SERVICE NOT READY" in caplog.text and "weed_vlm_v1-Q4_K_M.gguf" in caplog.text
+    assert "SERVICE NOT READY" in caplog.text and "weed_vlm_v2-Q4_K_M.gguf" in caplog.text
     assert "Model server: Model server not reachable" in caplog.text
 
 
 def test_all_files_present_is_ok(tmp_path):
-    for f in ("weed_vlm_v1-Q4_K_M.gguf", "mmproj-weed_vlm_v1-F16.gguf"):
+    for f in ("weed_vlm_v2-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf"):
         (tmp_path / f).write_bytes(b"x")
     s = Settings(models_dir=str(tmp_path))
     h = TestClient(create_app(s, llm=FakeLLM(), sam=FakeSam(), load_sam=False)).get("/health").json()
@@ -42,7 +42,7 @@ def test_analyze_warning_when_sam_did_not_load(tmp_path):
     s = Settings(sam_checkpoint=str(tmp_path / "missing.pt"))
     client = TestClient(create_app(s, llm=FakeLLM(), load_sam=True))
     a = client.post("/analyze", files={"image": ("p.jpg", jpeg_bytes(640, 480), "image/jpeg")}).json()
-    assert a["detections"][0]["mask"] is None
+    assert a["plants"][0]["mask"] is None
     assert any("SAM did not load" in w for w in a["warnings"])
 
 

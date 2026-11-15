@@ -1,5 +1,6 @@
-"""Weed VLM service: photo in, weeds (species, growth stage, box, mask, impact) out."""
+"""Weed VLM service: photo in, numbered weed plants (species, growth stage, box, mask) and a per-species summary with
+a sourced impact text out."""
 
-__version__ = "1.1.0"
-SCHEMA_VERSION = "1"
-MODEL_VERSION = "weed_vlm_v1-Q4_K_M"
+__version__ = "2.0.0"
+SCHEMA_VERSION = "2"
+MODEL_VERSION = "weed_vlm_v2-Q4_K_M"
