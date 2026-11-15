@@ -93,8 +93,8 @@
     <a href="#" id="aboutLink" aria-expanded="false" aria-controls="about">About this model</a>
     <div id="about" hidden>
       <ul>
-        <li>The model names a weed even when there is none, for example on a clean field. A plant check hides answers on photos without green plants, but not on photos with green objects or crops, so check the picture before acting.</li>
-        <li>Impact sentences are sourced and reviewed by the author, not by an agronomist.</li>
+        <li>The model finds about half of the weed plants and often misses tiny seedlings, so the counts are a lower bound. On weed-free validation photos it named a weed on about 3% of them. A plant check hides plants whose marked area is not green, but not green objects or crops, so check the picture before acting.</li>
+        <li>Impact texts are drafts written from the cited sources; they still need the author's review and are not checked by an agronomist.</li>
       </ul>
     </div>
   </footer>
@@ -191,7 +191,8 @@ function showResult(d) {
   for (const item of d.legend) {
     const li = document.createElement("li");
     const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = item.color_hex;
-    const name = document.createElement("span"); name.textContent = item.display_name;
+    const name = document.createElement("span");
+    name.textContent = item.display_name + " × " + item.count + " (" + (item.count === 1 ? "plant " : "plants ") + item.plant_numbers.join(", ") + ")";
     li.append(sw, name); ul.append(li);
   }
   const t = $("text"); t.replaceChildren();

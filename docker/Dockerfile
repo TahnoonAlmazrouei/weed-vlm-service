@@ -1,4 +1,5 @@
-# App container: FastAPI + parser + SAM 2.1 tiny (CPU torch). The model itself runs in the llm container.
+# App container: FastAPI + rescue parser + SAM 2.1 tiny with mask clean-up (CPU torch, scipy). The model itself runs in
+# the llm container.
 # Build: docker build -f docker/Dockerfile -t weed-vlm-service:local .
 FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
 
@@ -25,7 +26,8 @@ COPY docs ./docs
 RUN useradd --create-home --uid 10001 app
 USER app
 
-ENV MODELS_DIR=/models LLM_MODEL=weed_vlm_v1-Q4_K_M.gguf LLM_URL=http://llm:8080 SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION=weed_vlm_v1-Q4_K_M
+ENV MODELS_DIR=/models LLM_MODEL=weed_vlm_v2-Q4_K_M.gguf LLM_MMPROJ=weed_vlm_v2-mmproj-F16.gguf LLM_URL=http://llm:8080 \
+    SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION=weed_vlm_v2-Q4_K_M
 EXPOSE 8000
 # healthy only when /health says ok (model server up, all model files present)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=2 \

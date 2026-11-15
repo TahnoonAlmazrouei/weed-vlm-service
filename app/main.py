@@ -10,11 +10,14 @@ from fastapi.responses import FileResponse
 
 from . import SCHEMA_VERSION, __version__
 from .config import Settings
-from .describe import describe, load_species
+from .describe import describe
 from .impact import ImpactTable
 from .llm import LlamaServer, LLMError
-from .model_io import SPECIES, STAGES, BadImage
-from .pipeline import analyze
+from .model_io import DRY, PHOTO_PROMPT, SPECIES, STAGES, BadImage
+from .parser import DUPLICATE_IOU, MAX_PER_SPECIES
+from .pipeline import analyze, species_summary, summary
+from .plant_check import check as plant_check
+from .species import load_species
 
 log = logging.getLogger("uvicorn.error")  # uvicorn shows it, so it appears in `docker compose logs app`
 FIX_HINT = ("Fix: on the host run `bash scripts/download_models.sh`, then "
@@ -39,7 +42,7 @@ def _llm_status(llm) -> str | None:
 
 def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: bool = True) -> FastAPI:
     s = settings or Settings.from_env()
-    llm = llm or LlamaServer(s.llm_url, s.llm_timeout_s)
+    llm = llm or LlamaServer(s.llm_url, s.llm_timeout_s, s.llm_max_tokens, s.llm_dry)
     will_load_sam = sam is None and load_sam and s.sam_enabled
     problems = [f"Model file missing: {p}" for p in missing_model_files(s, check_sam=will_load_sam)]
     if will_load_sam:
@@ -49,7 +52,7 @@ def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: b
         else:
             try:
                 from .sam import SamTiny
-                sam = SamTiny(s.sam_checkpoint, s.sam_device)
+                sam = SamTiny(s.sam_checkpoint, s.sam_device, cleanup=s.sam_cleanup)
             except Exception as e:  # keep the API up so /health can explain the problem
                 problems.append(f"SAM failed to load from {s.sam_checkpoint}: {type(e).__name__}: {e}")
     if problems:
@@ -75,7 +78,8 @@ def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: b
         yield
 
     app = FastAPI(title="Weed VLM service", version=__version__, lifespan=lifespan,
-                  description="Photo in; weed species, growth stage, box, mask and impact sentence out.")
+                  description="Photo in; numbered weed plants (species, growth stage, box, mask) and a per-species "
+                              "summary with a sourced impact text out.")
 
     @app.get("/health")
     def health():
@@ -86,7 +90,10 @@ def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: b
 
     @app.get("/version")
     def version():
-        return {"service_version": __version__, "schema_version": SCHEMA_VERSION, "model_version": s.model_version}
+        return {"service_version": __version__, "schema_version": SCHEMA_VERSION, "model_version": s.model_version,
+                "prompt": PHOTO_PROMPT, "max_new_tokens": s.llm_max_tokens, "dry_sampler": DRY if s.llm_dry else None,
+                "max_plants_per_species": MAX_PER_SPECIES, "duplicate_iou": DUPLICATE_IOU,
+                "mask_cleanup": s.sam_cleanup}
 
     @app.get("/species")
     def species():
@@ -115,20 +122,22 @@ def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: b
     def describe_photo_sync(data: bytes, include_analysis: bool):
         extras: dict = {}
         a = analyze(data, llm, sam, impact, s.model_version, "none", masks_off, extras)
-        checks = extras["plant_check"]  # empty when SAM is off: nothing can be checked, so nothing is hidden
-        passed = [d for d in a["detections"] if checks.get(d["species"], {"passed": True})["passed"]]
-        shown = {**a, "detections": passed}
-        out = describe(shown, extras["image"], extras["masks"], colors, impact)
+        rgb, masks = extras["model_rgb"], extras["masks"]
+        # plant check per plant; without masks (SAM off) nothing can be checked, so nothing is hidden
+        checks = {n: plant_check(rgb, m) for n, m in masks.items()} if rgb is not None else {}
+        passed = [p for p in a["plants"] if checks.get(p["number"], {"passed": True})["passed"]]
+        rows = species_summary(passed, impact)
+        shown = {**a, "plants": passed, "species_summary": rows, "summary": summary(passed, rows)}
+        out = describe(shown, extras["image"], masks, colors)
         if include_analysis:
-            out["analysis"] = a  # the unfiltered /analyze answer (contract v1)
-            out["plant_check"] = [{"species": d["species"], **checks[d["species"]]} if d["species"] in checks
-                                  else {"species": d["species"], "passed": None, "green_pct": None}
-                                  for d in a["detections"]]
+            out["analysis"] = a  # the unfiltered /analyze answer (schema v2)
+            out["plant_check"] = [{"number": p["number"], "species": p["species"],
+                                   **checks.get(p["number"], {"passed": None, "green_pct": None})} for p in a["plants"]]
         return out
 
     @app.post("/describe")
     async def describe_photo(image: UploadFile = File(...), include: str = Query("", pattern="^(|analysis)$")):
-        """Fixed-template text, colour legend and overlay PNG (base64) for one photo."""
+        """Fixed-template text per species, colour legend and numbered overlay PNG (base64) for one photo."""
         data = await read_upload(image)
         return await run(describe_photo_sync, data, include == "analysis")
 

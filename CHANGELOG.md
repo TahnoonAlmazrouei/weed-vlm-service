@@ -2,6 +2,19 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.0.0] - 2026-11-15
+
+Breaking: new model and answer format (`schema_version` "2").
+
+- Model `weed_vlm_v2-Q4_K_M` (Qwen3-VL-8B fine-tune, one box per plant, answers `[]` on weed-free photos). Prompt = the v2 training prompt ("... bounding box of each plant"); 1,024 new tokens.
+- `/analyze`: numbered `plants` (number, species, scientific name, stage, box, mask, mask area), `species_summary` (count, count per stage, most advanced stage, impact text and source for that stage), `summary` ("No weeds found." when empty), `debug` (dropped objects with reasons, raw answer). Schema: `docs/contract_v2.schema.json`.
+- Rescue parser: keeps every complete plant of an answer that never closes, drops duplicates (IoU >= 0.9), max 10 per species, taxonomy checks, box clipping. A cut-off answer is no longer a 502.
+- Impact texts from `app/data/impact_table_v2.csv` (`impact_text`; drafts, reported as `needs_check`). `impact_table.csv` is unchanged.
+- `/describe` and `/ui`: one paragraph per species with v1's opening and stage sentences (plural and per stage group for several plants), then the impact text and source; overlay with numbered boxes; plant check per plant.
+- New overlay colours (`app/data/species_colors.csv`): the 8 CropAndWeed species were near-identical pastels in the training colour table; now distinct author-chosen colours (as is Waterhemp), the other 11 picked for the largest smallest CIEDE2000 distance (no greens or browns; smallest pair 10.3, co-occurring pairs at least 11.0). Each mask also gets a thin dark outline.
+- llama-server runs with `--cache-ram 0` (fixes out-of-memory kills after ~80 photos on 8 GB-RAM machines).
+- Optional, off by default: DRY sampler (`LLM_DRY=1`), mask clean-up (`SAM_CLEANUP=1`); neither passed its validation rule. New dependency: scipy.
+
 ## [1.1.0] - 2026-11-07
 
 Same model and same `/analyze` fields (contract v1, `schema_version` "1"); two values change (see Changed). Includes the onboarding fixes planned as 1.0.1, which was never released.

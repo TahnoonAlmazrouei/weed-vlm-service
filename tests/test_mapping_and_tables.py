@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from conftest import jpeg_bytes
@@ -41,28 +43,50 @@ def test_llm_request_layout_matches_training():
     content = req["messages"][0]["content"]
     assert len(req["messages"]) == 1 and req["messages"][0]["role"] == "user"
     assert content[0]["type"] == "image_url" and content[1] == {"type": "text", "text": "\n" + PHOTO_PROMPT}
-    assert req["temperature"] == 0 and req["max_tokens"] == 512
+    assert req["temperature"] == 0 and req["top_k"] == 1 and req["max_tokens"] == 1024
+    assert not any(k.startswith("dry_") for k in req)
+    dry = build_request(b"x", 1536, dry=True)
+    assert dry["max_tokens"] == 1536 and dry["dry_multiplier"] == 0.8 and dry["dry_penalty_last_n"] == 4096
 
 
-def test_impact_table_complete_and_reviewed_by_author():
+def test_prompt_is_the_v2_training_prompt():
+    """= data/vlm_weed_v4_qwen3/build.py NEW_PROMPT (the user turn after <image>\n)."""
+    assert PHOTO_PROMPT == ("Find the weeds in this photo. For each weed species, give the species, growth stage "
+                            "(Vegetative, Flowering_Seeding or Uncertain) and bounding box of each plant.")
+
+
+def test_impact_table_v2_complete():
     t = ImpactTable(Settings().impact_table)
+    assert Settings().impact_table.endswith("impact_table_v2.csv")
     for s in SPECIES:
+        names = {t.rows[(s, st)]["scientific_name"] for st in STAGES}
+        assert len(names) == 1 and t.scientific_name(s) == names.pop()
         for st in STAGES:
             i = t.lookup(s, st)
-            # REVIEWED_BY_AUTHOR in the table -> contract v1 value "checked"
-            assert i["sentence"] and i["source_url"].startswith("http") and i["impact_status"] == "checked"
-            assert "orningglor" not in i["sentence"]
-    assert {r["status"] for r in t.rows.values()} == {"REVIEWED_BY_AUTHOR"}
+            assert i["text"] == t.rows[(s, st)]["impact_text"].strip() and i["source_url"].startswith("http")
+            assert i["stage"] == st and i["source_title"] and i["source_publisher"]
+            assert i["year"] is None or 1990 < i["year"] < 2030
+    # every impact_text is a draft that still needs the author's review -> "needs_check"
+    assert {r["impact_text_status"] for r in t.rows.values()} == {"DRAFT_NEEDS_AUTHOR_REVIEW"}
+    assert {t.lookup(s, st)["impact_status"] for s in SPECIES for st in STAGES} == {"needs_check"}
     assert t.lookup("Dandelion", "Vegetative") is None
 
 
-def test_impact_table_rejects_unknown_status(tmp_path):
-    import pytest
+def test_impact_table_v1_is_untouched_for_1_1_0():
+    import hashlib
+    v1 = Path(Settings().impact_table).with_name("impact_table.csv")
+    want = "45e111d2da27e57610a072b29357e6158cf5f28a956745dd7538680c6a66ad7c"  # = tag v1.1.0
+    assert hashlib.sha256(v1.read_bytes()).hexdigest() == want
+
+
+def test_impact_table_rejects_unknown_status_and_missing_text(tmp_path):
     src = open(Settings().impact_table, encoding="utf-8").read()
     bad = tmp_path / "bad.csv"
-    bad.write_text(src.replace("REVIEWED_BY_AUTHOR", "MAYBE", 1), encoding="utf-8")
-    with pytest.raises(ValueError, match="unknown status"):
+    bad.write_text(src.replace("DRAFT_NEEDS_AUTHOR_REVIEW", "MAYBE", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown impact_text_status"):
         ImpactTable(bad)
+    with pytest.raises(ValueError, match="lacks columns"):
+        ImpactTable(Path(Settings().impact_table).with_name("impact_table.csv"))
 
 
 def test_rle_roundtrip():

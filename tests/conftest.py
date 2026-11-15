@@ -10,15 +10,18 @@ from app.config import Settings
 
 
 class FakeLLM:
+    """answer: model text (str), an app.llm.Answer (e.g. cut_off=True) or an exception to raise."""
+
     def __init__(self, answer='[{"species": "Waterhemp", "stage": "Vegetative", "box": [100, 200, 500, 800]}]'):
         self.answer_text = answer
         self.seen = []
 
     def answer(self, jpeg):
+        from app.llm import Answer
         self.seen.append(jpeg)
         if isinstance(self.answer_text, Exception):
             raise self.answer_text
-        return self.answer_text
+        return self.answer_text if isinstance(self.answer_text, Answer) else Answer(self.answer_text, False, 30)
 
     def ready(self):
         return True
@@ -27,7 +30,7 @@ class FakeLLM:
 class FakeSam:
     """Mask = the box itself, so tests can check mapping and areas exactly."""
 
-    def masks(self, image_rgb, boxes_px):
+    def masks(self, image_rgb, boxes_px, cleanup=None):
         h, w = image_rgb.shape[:2]
         out = []
         for x1, y1, x2, y2 in boxes_px:
@@ -68,7 +71,7 @@ def make_client():
 @pytest.fixture
 def schema():
     from pathlib import Path
-    return json.loads((Path(__file__).resolve().parents[1] / "docs/contract_v1.schema.json").read_text())
+    return json.loads((Path(__file__).resolve().parents[1] / "docs/contract_v2.schema.json").read_text())
 
 
 __all__ = ["FakeLLM", "FakeSam", "jpeg_bytes", "to_pixels"]

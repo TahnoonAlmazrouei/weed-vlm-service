@@ -1,7 +1,7 @@
 [project]
 name = "weed-vlm-service"
-version = "1.1.0"
-description = "Photo in; weed species, growth stage, box, mask and impact sentence out (Qwen3-VL-4B fine-tune + SAM 2.1 tiny)."
+version = "2.0.0"
+description = "Photo in; numbered weed plants with species, growth stage, box and mask, plus a per-species summary with a sourced impact text (Qwen3-VL-8B fine-tune + SAM 2.1 tiny)."
 requires-python = ">=3.11"
 # Runtime pins: requirements.txt. SAM (torch CPU + sam2 rev 2b90b9f5) is installed in the Docker image (Step 4).
 
