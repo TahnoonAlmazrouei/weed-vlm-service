@@ -7,3 +7,8 @@ models/
 *.gguf
 *.pt
 outputs/
+
+# Windows download markers
+*Zone.Identifier
+# built by tools/architecture/make_architecture.py
+tools/architecture/architecture.svg

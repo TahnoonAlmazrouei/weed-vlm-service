@@ -1,89 +1,80 @@
-# Weed VLM service
+<div align="center">
 
-![Three result views side by side: 3 Waterhemp, 3 Carpetweed and 3 Morning glory plants, each outlined in its species colour](docs/images/hero.png)
-*Three validation photos, one species each, every plant found and outlined in its species colour.*
+# Weed finder
 
-![The full result view for 3 vegetative Waterhemp plants: masks, legend and cited advice](docs/images/hero_single.png)
-*One result: 3 Waterhemp plants (vegetative, as in the gold labels), the colour legend and cited advice.*
+**Take a photo of a field. Weed finder marks every weed, names its species and growth stage,<br>gives cited control advice, and answers your questions about the photo.**
 
-![The ask chat with three answers: a count, a yes/no and a location, with the Waterhemp masks on the photo](docs/images/ask.png)
-*Ask about the photo: a count ("Count the waterhemp plants."), a yes/no and a location; the photo shows the plants the answer is about.*
+Runs offline on one laptop with an 8 GB NVIDIA GPU.
 
-<img src="docs/images/phone.png" width="260" alt="The result for 3 vegetative Carpetweed plants on a 390 px wide phone screen">
+<img src="docs/images/chase.gif" width="100%" alt="Animated band: a farmer chases a weed across the soil">
 
-*On a phone (390 px wide): 3 Carpetweed plants (vegetative, as in the gold labels).*
+[Quick start](#quick-start) · [The app](#the-app) · [How it works](#how-it-works) · [Results](#results) · [API](#api) · [Model access](#model-access)
 
-Photos: val_select (development set) photos from 2SeasonWeedDet8 (Yuzhen Lu, Michigan State University; [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), [zenodo.org/records/10762138](https://zenodo.org/records/10762138)): `20220825_iPhoneSE_YL_8.jpg` (Waterhemp), `20221009_iPhoneSE_YL_34.jpg` (Carpetweed), `20220710_IphoneSE_YL_8.jpg` (Morning glory). On each, the service's species and boxes match the gold labels.
+</div>
+
+<img src="docs/images/gallery.jpg" width="100%" alt="Six field photos, each weed outlined, numbered and coloured by species">
+
+<sub>Four validation photos from 2SeasonWeedDet8 and two web photos, marked by service 2.3.2. Credits below.</sub>
 
 ## What it does
 
-Send it a field photo; it finds the weed plants (20 species), numbers and marks each plant in its species colour, counts them per species and tells you their growth stage and why it matters.
-It runs on your computer in Docker, with or without an NVIDIA GPU, and answers in a web page or as JSON for your app.
+- **Finds and names** every weed plant: species, growth stage and box, from Qwen3-VL-8B fine-tuned with QLoRA.
+- **Outlines** each plant with SAM 2.1, numbered and coloured by species.
+- **Advises** with a short control note per species, each one citing its extension or research source.
+- **Answers questions** such as "How many goosegrass?" or "Is it flowering?", and checks every answer against the marked plants before showing it.
 
-![Example result: three Waterhemp plants tinted in their species colour, each with a numbered box](docs/images/example_overlay.png)
+## The app
 
-> 3 Waterhemp weeds (plants 1-3). They are currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but its tiny seedlings are highly susceptible to rotary hoeing. It can keep emerging into late July, so continue in-row weeding as long as possible to remove later flushes. (Source: Waterhemp, Cornell University CALS, Weed Science.)
+<img src="docs/images/hero.png" width="100%" alt="Weed finder UI: photo with numbered masks next to the summary and advice">
 
-Version 2.3 runs the 2.0.1 model file unchanged for `/describe` and `/analyze`, plus one small "difference" LoRA that turns it into the ask model for `/ask` (one-sentence answers about a photo); see [CHANGELOG.md](CHANGELOG.md). **2.1.0 and 2.2.0 had a CropAndWeed regression** (more "No weeds found" on CropAndWeed photos; species F1 on those photos 0.43 instead of 0.52). 2.3.0 fixes it, so use 2.3.0. On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
+Drop a photo, pick one of the samples, or use the camera. Toggle the outlines, tap a species to see its plants, then ask about the photo in the chat below the result. Light and dark themes, works on a phone.
 
-## Before you start (one time)
+## How it works
 
-1. **Docker:** install Docker with Compose ([Linux](https://docs.docker.com/engine/install/), or Docker Desktop on Windows/Mac) and check that `docker compose version` works.
-2. **NVIDIA toolkit (GPU only):** install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and check that `docker run --rm --gpus all ubuntu nvidia-smi` lists your GPU. No NVIDIA GPU? Skip this and use `cpu` instead of `gpu` below.
-3. **GitHub image login:** accept the repo invite, create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=weed-vlm-ghcr), then run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` and paste the token as the password.
-4. **Hugging Face login:** send the owner your Hugging Face username and accept the invite to the `Sgp26-winners` organisation (the private model repo `Sgp26-winners/weed-vlm-qwen3vl4b` holds both v1 and v2). Then install the `hf` tool (`pipx install huggingface_hub`), create a [Read token](https://huggingface.co/settings/tokens) and run `hf auth login`.
-5. **Hardware:** an NVIDIA GPU with 8 GB (the model uses ~6.9 GB) or the `cpu` profile (much slower); about 7 GB of free disk and 6 GB of free RAM.
+<img src="docs/images/architecture.png" width="100%" alt="Architecture: browser, app container, llama.cpp container on the GPU, model files, and the external services they come from">
 
-## Run it
+Two containers share one GPU. The **app** (FastAPI) serves the page and the API, cuts the masks with SAM and adds the advice. **llm-gpu** (llama.cpp) runs the fine-tuned model. One small adapter switches it between modes: scale 0 lists the weeds, scale 1 answers questions, so both run from a single 5 GB model file.
 
-1. `git clone https://github.com/TahnoonAlmazrouei/weed-vlm-service.git && cd weed-vlm-service`: downloads this repo.
-2. `bash scripts/download_models.sh`: downloads the model files (about 6.2 GB) into `./models` and checks them.
-3. `docker compose --profile gpu pull`: downloads the two container images.
-4. `docker compose --profile gpu up -d`: starts the service in the background.
-5. `docker compose --profile gpu ps`: shows both containers; wait until both say "(healthy)" (30-60 s).
-6. `curl -s http://localhost:8000/health`: must say `"status":"ok"`; if not, `problems` tells you what is wrong.
+## Results
 
-## Use it
+| Task | Metric | Score | Photos |
+|---|---|---|---|
+| Find weeds | plant F1 / species F1 / plant recall | 0.512 / 0.800 / 0.447 | held-out validation (val_final), 1,159 photos |
+| Find weeds | false alarm on weed-free photos | 7.2% (31 of 428) | held-out validation |
+| Answer questions | species F1 / yes-no / count | 0.761 / 0.851 / 0.850 | development set, 200 questions |
 
-- **In the browser:** open http://localhost:8000/ui. Drop, choose or take a photo (or click one of the 3 sample photos) and press Analyze. The page shows the photo with numbered outlines, one chip per species (hover or tap to highlight it), the summary with cited advice, and a chat box: type a question or click a suggested one, and the photo switches to the plants that answer is about. It works offline, on a phone and on a desktop, in light and dark mode.
-- **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text per species, a colour legend and the picture with numbered plants.
-- **Ask a question:** `/describe` returns a `photo_id`; then `curl -H 'Content-Type: application/json' -d '{"photo_id":"<photo_id>","question":"How many waterhemp plants are there?"}' http://localhost:8000/ask`. You get a one-sentence `answer` and the masks of the plants it is about. The plants from `/describe` are the facts: if the sentence disagrees with them on species or count, `answer` is the `/describe` fact instead, `"disagreement": true`, and the sentence is in `model_answer`. The service keeps the last 100 photos until it restarts (`ASK_CACHE_PHOTOS`). On 200 validation questions the ask LoRA named the right species with F1 0.73, answered yes/no right 87% and counts right 88% of the time.
-- **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives the numbered plants (box, mask, stage), a per-species summary and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
+It names species well but can miss small seedlings, so treat counts as a minimum. Full numbers, per dataset, in [MODEL_CARD.md](MODEL_CARD.md); the question-answering numbers are from [CHANGELOG.md](CHANGELOG.md) (2.3.0).
 
-### Sample photos on the page
+## Quick start
 
-The 3 sample photos in `app/static/samples/` are unchanged copies of val_select photos (development set, SGP `outputs/vlm_v2_20261112/splits/val_select.tsv`), all from 2SeasonWeedDet8 (Yuzhen Lu, Michigan State University; [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), [zenodo.org/records/10762138](https://zenodo.org/records/10762138)). CropAndWeed photos are not used here: their terms do not allow sharing.
+You need an NVIDIA GPU with 8 GB, Docker with GPU support (WSL2 works), and about 7 GB of disk.
 
-| File | Original photo | Dataset |
-|---|---|---|
-| `sample-1.jpg` | `20221011_iPhoneSE_YL_32.jpg` | 2SeasonWeed |
-| `sample-2.jpg` | `20220908_iPhoneSE_YL_86.jpg` | 2SeasonWeed |
-| `sample-3.jpg` | `20220825_iPhoneSE_YL_8.jpg` | 2SeasonWeed |
+```bash
+git clone https://github.com/TahnoonAlmazrouei/weed-vlm-service.git && cd weed-vlm-service
+hf auth login                      # after your model access request is approved
+bash scripts/download_models.sh    # fetches the model files and checks their sha256
+docker compose --profile gpu up -d
+```
 
-## Switch back to 2.0.1
+Open **http://localhost:8000/ui**. No GPU? `--profile cpu` works, slowly. First time, or something fails? See [docs/SETUP.md](docs/SETUP.md) for the one-time setup (NVIDIA toolkit, container registry login) and troubleshooting.
 
-2.0.1 (one merged model, no `/ask`) stays available: its image `weed-vlm-service:2.0.1` and model `weed_vlm_v2-Q4_K_M.gguf` are kept.
-`git switch --detach v2.0.1 && docker compose --profile gpu up -d --force-recreate`; back to 2.3: `git switch -` and the same `up` command.
+## API
 
-## Stop it
+```bash
+curl -F "image=@field.jpg" http://localhost:8000/describe
+curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
+     -d '{"photo_id": "...", "question": "How many goosegrass?"}'
+```
 
-`docker compose --profile gpu down` stops everything and frees the GPU.
+Interactive reference at `/docs`. The integration guide is in [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
-## Troubleshooting
+## Model access
 
-| Problem | Fix |
-|---|---|
-| `download_models.sh`: "install hf CLI or export HF_TOKEN" | Install `hf` and log in (Before you start, step 4) |
-| `download_models.sh`: 401, 403 or "Repository Not Found" | Log in with `hf auth login`, and make sure you accepted the `Sgp26-winners` invite |
-| `pull`: "unauthorized" or "denied" | `docker login ghcr.io` with the classic `read:packages` token (step 3) |
-| `up`: "could not select device driver nvidia" | Install the NVIDIA Container Toolkit, or use `--profile cpu` |
-| `ps`: "unhealthy" or "Restarting" | Read `curl -s localhost:8000/health`; usually model files are missing: rerun step 2, then `docker compose --profile gpu up -d --force-recreate` |
-| `llm-gpu` restarts after many photos | Make sure `compose.yaml` passes `--cache-ram 0` to llama-server (it does by default) |
-| Webcam button does nothing | Browsers allow the webcam only on `localhost` or HTTPS; use "Use camera" or choose a file |
+Model weights are private. To request access, contact me through my [GitHub profile](https://github.com/TahnoonAlmazrouei). The weights are for noncommercial use (CC BY-NC 4.0), because the training data is.
 
-## Links
+## Credits and licence
 
-- [docs/INTEGRATION.md](docs/INTEGRATION.md): every endpoint and field, examples (curl, Python, JavaScript), speeds, options
-- [MODEL_CARD.md](MODEL_CARD.md): the model, its accuracy and limitations
-- [CHANGELOG.md](CHANGELOG.md): what changed in each version
-- http://localhost:8000/docs: interactive API page (while running)
+- **Code:** Apache 2.0, see [LICENSE](LICENSE). **Weights:** CC BY-NC 4.0.
+- **Training data:** 2SeasonWeedDet8 (Yuzhen Lu, Michigan State University, CC BY-NC 4.0), CropAndWeed (no images in this repo), WeedVision14.
+- **Photos in this README:** listed with their sources in [docs/PHOTOS.md](docs/PHOTOS.md).
+- **Built with** Qwen3-VL, llama.cpp, SAM 2.1 and FastAPI.
