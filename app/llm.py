@@ -48,7 +48,10 @@ class LlamaServer:
         return self._post(build_request(jpeg, self.max_tokens, self.dry, lora=None, loras=self.loras))
 
     def ask(self, jpeg: bytes, question: str) -> Answer:
-        """Merged v5 + (pilot - v5) at scale 1 = the pilot's sentence answer (no DRY: the pilot was measured without it)."""
+        """Merged v5 + (pilot - v5) at scale 1 = the pilot's sentence answer.
+
+        No DRY: the pilot was measured without it.
+        """
         if self.loras < 1:
             raise LLMError("/ask needs the difference LoRA: start llama-server with it and set LLM_LORAS (README).")
         return self._post(build_request(jpeg, self.max_tokens, prompt=question, lora=0, loras=self.loras))

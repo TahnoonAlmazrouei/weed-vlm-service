@@ -224,7 +224,7 @@ def test_ui_page(make_client):
               "d.legend", "color_hex", "item.count", "item.plant_numbers"):
         assert s in r.text
     assert "http://" not in r.text.replace("http://localhost:8000/ui", "")  # no external resources
-    assert "About this model" in r.text and "not checked by an agronomist" in r.text
+    assert "About this model" in r.text and "Good to know" in r.text
     assert "d.warnings" not in r.text  # warnings are not shown under the text
     # 2.3.1: no JSON block on the page (the JSON stays in the API answer); Emerson quote in the footer
     assert "Details (JSON)" not in r.text and 'id="json"' not in r.text
@@ -243,7 +243,8 @@ def test_ui_footer_chase(make_client):
               "About this model", 'href="docs"'):
         assert s in html, s
     reduced = html.split("@media (prefers-reduced-motion: reduce)")[1].split("</style>")[0]
-    assert ".chase *, .chase *::before, .chase *::after { animation: none !important; transition: none !important; }" in reduced
+    no_anim = ".chase *, .chase *::before, .chase *::after { animation: none !important; transition: none !important; }"
+    assert no_anim in reduced
     assert "if (!reduceMotion.matches) showQuote(0);" in html  # the quote stays plain text under reduced motion
     assert "<img" not in html.split('id="chase"')[1].split("</footer>")[0]
 

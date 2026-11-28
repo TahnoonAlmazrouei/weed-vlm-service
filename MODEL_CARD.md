@@ -15,7 +15,7 @@ A fine-tune of [Qwen/Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-
 
 v1 (`weed_vlm_v1`, Qwen3-VL-4B, one box per species, service 1.x) is unchanged and stays available with release 1.1.0.
 
-**Status: research prototype, private.** License: not decided yet (the base model is Apache-2.0; the training datasets have their own terms). Do not redistribute.
+**Status: research prototype, private.** Weights licence: CC BY-NC 4.0 (the base model is Apache-2.0; the training datasets have their own terms). Do not redistribute.
 
 ## Files
 

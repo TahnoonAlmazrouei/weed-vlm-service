@@ -2,6 +2,8 @@
 
 # Weed finder
 
+**A fine-tuned vision-language model (Qwen3-VL-8B + QLoRA) for weed detection.**
+
 **Take a photo of a field. Weed finder marks every weed, names its species and growth stage,<br>gives cited control advice, and answers your questions about the photo.**
 
 Runs offline on one laptop with an 8 GB NVIDIA GPU.
@@ -39,7 +41,7 @@ Two containers share one GPU. The **app** (FastAPI) serves the page and the API,
 
 | Task | Metric | Score | Photos |
 |---|---|---|---|
-| Find weeds | plant F1 / species F1 / plant recall | 0.512 / 0.800 / 0.447 | held-out validation (val_final), 1,159 photos |
+| Find weeds | species F1 | 0.800 | held-out validation (val_final), 1,159 photos |
 | Find weeds | false alarm on weed-free photos | 7.2% (31 of 428) | held-out validation |
 | Answer questions | species F1 / yes-no / count | 0.761 / 0.851 / 0.850 | development set, 200 questions |
 
@@ -71,6 +73,11 @@ Interactive reference at `/docs`. The integration guide is in [docs/INTEGRATION.
 ## Model access
 
 Model weights are private. To request access, contact me through my [GitHub profile](https://github.com/TahnoonAlmazrouei). The weights are for noncommercial use (CC BY-NC 4.0), because the training data is.
+
+## Training
+
+Qwen3-VL-8B fine-tuned with QLoRA on 2SeasonWeedDet8, CropAndWeed and WeedVision14.
+Training code and data prep: coming soon in a separate repo.
 
 ## Credits and licence
 

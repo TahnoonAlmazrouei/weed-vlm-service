@@ -29,7 +29,8 @@ class Settings:
     models_dir: str = ""  # if set (the Docker image sets /models), check the model files below at startup
     llm_model: str = "weed_vlm_v2-Q4_K_M.gguf"  # the merged v5 of 2.0.1 (same file and sha256)
     llm_mmproj: str = "weed_vlm_v2-mmproj-F16.gguf"
-    # LoRA files in llama-server's --lora order. 2.3.0: one difference LoRA (pilot - v5): /describe scale 0, /ask scale 1.
+    # LoRA files in llama-server's --lora order.
+    # 2.3.0: one difference LoRA (pilot - v5): /describe scale 0, /ask scale 1.
     # Empty: merged v5 only, no /ask (the 2.0.x set-up).
     llm_loras: tuple = ("weed_vlm_v5_to_pilot_diff-lora.gguf",)
     ask_cache_photos: int = 100

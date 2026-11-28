@@ -55,7 +55,8 @@ def test_lora_scale_is_always_sent(monkeypatch):
     sent = []
     llm = LlamaServer("http://x", loras=1)
     monkeypatch.setattr(llm, "_post", lambda body: sent.append(body))
-    llm.answer(b"x"); llm.ask(b"x", "Is there ragweed?")
+    llm.answer(b"x")
+    llm.ask(b"x", "Is there ragweed?")
     assert sent[0]["lora"] == [{"id": 0, "scale": 0.0}] and sent[1]["lora"] == [{"id": 0, "scale": 1.0}]
     assert sent[1]["messages"][0]["content"][1]["text"] == "\nIs there ragweed?"
 
