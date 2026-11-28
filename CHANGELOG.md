@@ -2,6 +2,19 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.2.0] - unreleased (2026-11-28)
+
+New web page at `/ui`; the API (`/analyze`, `/describe`, `/ask`), the answers and the model files are the same as 2.1.0.
+
+- One page for Analyze and Ask: a welcome screen with a drop zone (drag and drop, choose a file, "Use camera" on a phone, "Webcam" on a desktop) and 3 sample photos to try with one click; a progress state with a scanning line and step text ("Finding plants", "Drawing outlines", "Writing advice"), elapsed time after 8 s and Cancel; the result with the outlines fading in plant by plant, a legend chip per species that highlights it on hover or tap, a "Show outlines" toggle, the summary and cited advice, and the JSON under "Details (JSON)".
+- Ask in chat style under the result: 6 suggested questions built from the result, a typing indicator, Enter sends. Each answer switches the photo to that answer's plants (masks drawn in the browser from the `/ask` RLE masks); "Show all" goes back. When `disagreement` is true, a note says "Checked against the detector: <fact>".
+- Weed-free photos get a "No weeds found" state; Ask still works. Errors (service down, timeout after 330 s, unreadable file, too large, model server not ready) show a message and a Try again button.
+- Light and dark mode (follows the system, with a toggle), respects reduced motion, works from 360 px phone width, keyboard and screen-reader labels, `aria-live` answers. Plain HTML/CSS/JS, no build step and no external resources.
+- `GET /static/...` serves the page's sample photos (`app/static/samples/`, sources in the README) and icon.
+- Footer: "About this model" and "API reference" links and one muted line ("Runs on your own computer. Photos never leave it."); the service version and model names are shown only under "About this model".
+- Sample 3 is now a 2SeasonWeed photo (`20220825_iPhoneSE_YL_8.jpg`, 3 Waterhemp) instead of a CropAndWeed photo (`vwg-0506-0006.jpg`), whose terms do not allow sharing. All 3 samples are 2SeasonWeedDet8 (CC BY-NC 4.0).
+- README: showcase screenshots at the top (`docs/images/hero.png`, `hero_single.png`, `ask.png`, `phone.png`) of 3 val_select 2SeasonWeed photos whose species and boxes match the gold labels, with captions and photo credits.
+
 ## [2.1.0] - unreleased (2026-11-28)
 
 Same `/analyze` and `/describe` answers as 2.0.1 (`schema_version` "2"); new `POST /ask`. The model files change.

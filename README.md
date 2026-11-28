@@ -1,5 +1,20 @@
 # Weed VLM service
 
+![Three result views side by side: 3 Waterhemp, 3 Carpetweed and 3 Morning glory plants, each outlined in its species colour](docs/images/hero.png)
+*Three validation photos, one species each, every plant found and outlined in its species colour.*
+
+![The full result view for 3 vegetative Waterhemp plants: masks, legend and cited advice](docs/images/hero_single.png)
+*One result: 3 Waterhemp plants (vegetative, as in the gold labels), the colour legend and cited advice.*
+
+![The ask chat with three answers: a count, a yes/no and a location, with the Waterhemp masks on the photo](docs/images/ask.png)
+*Ask about the photo: a count ("Count the waterhemp plants."), a yes/no and a location; the photo shows the plants the answer is about.*
+
+<img src="docs/images/phone.png" width="260" alt="The result for 3 vegetative Carpetweed plants on a 390 px wide phone screen">
+
+*On a phone (390 px wide): 3 Carpetweed plants (vegetative, as in the gold labels).*
+
+Photos: val_select (development set) photos from 2SeasonWeedDet8 (Yuzhen Lu, Michigan State University; [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), [zenodo.org/records/10762138](https://zenodo.org/records/10762138)): `20220825_iPhoneSE_YL_8.jpg` (Waterhemp), `20221009_iPhoneSE_YL_34.jpg` (Carpetweed), `20220710_IphoneSE_YL_8.jpg` (Morning glory). On each, the service's species and boxes match the gold labels.
+
 ## What it does
 
 Send it a field photo; it finds the weed plants (20 species), numbers and marks each plant in its species colour, counts them per species and tells you their growth stage and why it matters.
@@ -30,10 +45,20 @@ Version 2.1 runs the same v5 weights as 2.0 as a LoRA on a shared base, next to 
 
 ## Use it
 
-- **In the browser:** open http://localhost:8000/ui, choose or take a photo, press Analyze.
+- **In the browser:** open http://localhost:8000/ui. Drop, choose or take a photo (or click one of the 3 sample photos) and press Analyze. The page shows the photo with numbered outlines, one chip per species (hover or tap to highlight it), the summary with cited advice, and a chat box: type a question or click a suggested one, and the photo switches to the plants that answer is about. It works offline, on a phone and on a desktop, in light and dark mode.
 - **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text per species, a colour legend and the picture with numbered plants.
 - **Ask a question:** `/describe` returns a `photo_id`; then `curl -H 'Content-Type: application/json' -d '{"photo_id":"<photo_id>","question":"How many waterhemp plants are there?"}' http://localhost:8000/ask`. You get a one-sentence `answer` and the masks of the plants it is about. The plants from `/describe` are the facts: if the sentence disagrees with them on species or count, `answer` is the `/describe` fact instead, `"disagreement": true`, and the sentence is in `model_answer`. The service keeps the last 100 photos until it restarts (`ASK_CACHE_PHOTOS`). On 200 validation questions the ask LoRA named the right species with F1 0.73, answered yes/no right 87% and counts right 88% of the time.
 - **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives the numbered plants (box, mask, stage), a per-species summary and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
+
+### Sample photos on the page
+
+The 3 sample photos in `app/static/samples/` are unchanged copies of val_select photos (development set, SGP `outputs/vlm_v2_20261112/splits/val_select.tsv`), all from 2SeasonWeedDet8 (Yuzhen Lu, Michigan State University; [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), [zenodo.org/records/10762138](https://zenodo.org/records/10762138)). CropAndWeed photos are not used here: their terms do not allow sharing.
+
+| File | Original photo | Dataset |
+|---|---|---|
+| `sample-1.jpg` | `20221011_iPhoneSE_YL_32.jpg` | 2SeasonWeed |
+| `sample-2.jpg` | `20220908_iPhoneSE_YL_86.jpg` | 2SeasonWeed |
+| `sample-3.jpg` | `20220825_iPhoneSE_YL_8.jpg` | 2SeasonWeed |
 
 ## Switch back to 2.0.1
 

@@ -220,12 +220,26 @@ def test_ui_page(make_client):
     client, _ = make_client()
     r = client.get("/ui")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    for s in ('capture="environment"', "getUserMedia", "describe?include=analysis", "Show details (JSON)", "Analyze",
+    for s in ('capture="environment"', "getUserMedia", "describe?include=analysis", "Details (JSON)", "Analyze",
               "d.legend", "color_hex", "item.count", "item.plant_numbers"):
         assert s in r.text
     assert "http://" not in r.text.replace("http://localhost:8000/ui", "")  # no external resources
     assert "About this model" in r.text and "not checked by an agronomist" in r.text
     assert "d.warnings" not in r.text  # warnings are not shown under the text
+
+
+def test_ui_page_v220(make_client):
+    """2.2.0 page: analyze and ask on one page; sample photos and icon served from /static (works offline)."""
+    client, _ = make_client()
+    html = client.get("/ui").text
+    for s in ('fetch("ask"', "photo_id", "Checked against the detector", "aria-live", "prefers-reduced-motion",
+              "prefers-color-scheme", "static/samples/sample-1.jpg", "Try again", "No weeds found"):
+        assert s in html
+    for i in (1, 2, 3):
+        r = client.get(f"/static/samples/sample-{i}.jpg")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert client.get("/static/favicon.svg").status_code == 200
+    assert "/static/samples/sample-1.jpg" not in client.get("/openapi.json").text  # not part of the API
 
 
 def test_python_client_describe(make_client, tmp_path, monkeypatch):

@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import SCHEMA_VERSION, __version__
@@ -179,8 +180,13 @@ def create_app(settings: Settings | None = None, llm=None, sam=None, load_sam: b
         facts: on a species or count disagreement the answer is the JSON fact and "disagreement" is true."""
         return await run(ask_sync, req)
 
+    static_dir = Path(__file__).resolve().parent / "static"
+
     @app.get("/ui", include_in_schema=False)
     def ui():
-        return FileResponse(Path(__file__).resolve().parent / "static" / "ui.html", media_type="text/html")
+        return FileResponse(static_dir / "ui.html", media_type="text/html")
+
+    # 2.2.0: the page's sample photos and icon (no external resources: the page works offline)
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     return app
