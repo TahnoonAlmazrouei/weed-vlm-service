@@ -220,12 +220,16 @@ def test_ui_page(make_client):
     client, _ = make_client()
     r = client.get("/ui")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    for s in ('capture="environment"', "getUserMedia", "describe?include=analysis", "Details (JSON)", "Analyze",
+    for s in ('capture="environment"', "getUserMedia", "describe?include=analysis", "Analyze",
               "d.legend", "color_hex", "item.count", "item.plant_numbers"):
         assert s in r.text
     assert "http://" not in r.text.replace("http://localhost:8000/ui", "")  # no external resources
     assert "About this model" in r.text and "not checked by an agronomist" in r.text
     assert "d.warnings" not in r.text  # warnings are not shown under the text
+    # 2.3.1: no JSON block on the page (the JSON stays in the API answer); Emerson quote in the footer
+    assert "Details (JSON)" not in r.text and 'id="json"' not in r.text
+    assert "A plant whose virtues have not yet been discovered." in r.text and "Ralph Waldo Emerson, 1878" in r.text
+    assert "Photos never leave it" not in r.text
 
 
 def test_ui_page_v220(make_client):

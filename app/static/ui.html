@@ -190,10 +190,6 @@ body[data-state="analyzing"] .scan { opacity: 1; animation: sweep 2.2s var(--eas
 .advice p { margin: 0 0 12px; max-width: 68ch; }
 .advice p:last-child { margin-bottom: 0; }
 .advice .src { display: block; margin-top: 4px; font-size: .8125rem; color: var(--soil); font-style: italic; }
-.details { margin-top: 14px; }
-.details summary { cursor: pointer; color: var(--ink-2); font-weight: 600; padding: 6px 0; width: fit-content; }
-.details pre { margin: 8px 0 0; padding: 14px; border-radius: 12px; background: var(--sunk); font-size: .75rem; line-height: 1.45;
-  max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 
 /* ask */
 .ask { margin-top: 20px; }
@@ -231,7 +227,9 @@ body[data-state="analyzing"] .scan { opacity: 1; animation: sweep 2.2s var(--eas
 
 /* footer */
 footer { padding-top: 8px; padding-bottom: 32px; color: var(--ink-2); font-size: .9375rem; }
-.foot-note { margin: 8px 0 0; font-size: .8125rem; }
+.quote { margin: 20px 0 0; max-width: 46ch; }
+.quote blockquote { margin: 0; font-style: italic; color: var(--leaf); font-size: 1.0625rem; line-height: 1.45; text-wrap: balance; }
+.quote figcaption { margin-top: 4px; font-style: italic; font-size: .8125rem; color: var(--ink-2); }
 .foot-row { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; border-top: 1px solid var(--line); padding-top: 16px; }
 .linkish { border: 0; background: none; padding: 0; color: var(--leaf); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
 #about { max-width: 72ch; margin-top: 12px; }
@@ -382,10 +380,6 @@ body[data-state="welcome"] #work { display: none; }
             <h3 id="adviceTitle">Summary and advice</h3>
             <div id="text"></div>
           </div>
-          <details class="details">
-            <summary>Details (JSON)</summary>
-            <pre id="json"></pre>
-          </details>
           <div class="row"><button type="button" class="btn" data-action="new">Analyze another photo</button></div>
         </div>
 
@@ -410,7 +404,10 @@ body[data-state="welcome"] #work { display: none; }
     <button type="button" class="linkish" id="aboutLink" aria-expanded="false" aria-controls="about">About this model</button>
     <a href="docs">API reference</a>
   </div>
-  <p class="muted foot-note">Runs on your own computer. Photos never leave it.</p>
+  <figure class="quote">
+    <blockquote>What is a weed? A plant whose virtues have not yet been discovered.</blockquote>
+    <figcaption>Ralph Waldo Emerson, 1878</figcaption>
+  </figure>
   <div id="about" hidden>
     <ul>
       <li>The model finds fewer than half of the weed plants (45% on held-out validation photos) and often misses tiny seedlings, so the counts are a lower bound. On weed-free held-out photos it named a weed on about 7% of them. A plant check hides plants whose marked area is not green, but not green objects or crops, so check the picture before acting.</li>
@@ -723,8 +720,6 @@ async function showResult(d) {
     else p.textContent = para;
     t.append(p);
   }
-  const shownJson = { ...d, overlay_png_base64: d.overlay_png_base64.slice(0, 60) + "… (" + d.overlay_png_base64.length + " characters)" };
-  $("json").textContent = JSON.stringify(shownJson, null, 2);
 
   $("chat").replaceChildren();
   buildChips(d, weedFree);

@@ -2,6 +2,14 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.3.1] - unreleased (2026-11-28)
+
+Web page polish only; the API, the answers and the model files are the same as 2.3.0.
+
+- The result card no longer shows "Details (JSON)". The JSON is still the `/describe` answer (and `/analyze`, `/docs`); only the page stopped showing it.
+- Footer: the line "Runs on your own computer. Photos never leave it." is replaced by a quote, "What is a weed? A plant whose virtues have not yet been discovered." (Ralph Waldo Emerson, 1878), in italic with the green accent, readable in light and dark mode and at 360 px. The "About this model" and "API reference" links stay.
+- `docker/Dockerfile`: the default `MODEL_VERSION` is now the 2.3.0 model name (`weed_vlm_v2-Q4_K_M + weed_vlm_v5_to_pilot_diff-lora`); it still said `weed_vlm_v2-Q4_K_M` (compose always overrode it, a plain `docker run` did not).
+
 ## [2.3.0] - unreleased (2026-11-28)
 
 Fixes the CropAndWeed regression of 2.1.0 and 2.2.0: `/describe` gives the 2.0.1 answers again, and `/ask` stays. The web page, the API and the answer format (`schema_version` "2") are unchanged; only the server set-up and the model files change.

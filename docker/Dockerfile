@@ -27,7 +27,7 @@ RUN useradd --create-home --uid 10001 app
 USER app
 
 ENV MODELS_DIR=/models LLM_MODEL=weed_vlm_v2-Q4_K_M.gguf LLM_MMPROJ=weed_vlm_v2-mmproj-F16.gguf LLM_URL=http://llm:8080 \
-    SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION=weed_vlm_v2-Q4_K_M
+    SAM_DEVICE=cpu SAM_CHECKPOINT=/models/sam2.1_hiera_tiny.pt MODEL_VERSION="weed_vlm_v2-Q4_K_M + weed_vlm_v5_to_pilot_diff-lora"
 EXPOSE 8000
 # healthy only when /health says ok (model server up, all model files present)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=2 \

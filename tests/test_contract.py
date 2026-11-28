@@ -154,7 +154,7 @@ def test_info_endpoints(make_client):
     client, _ = make_client()
     assert client.get("/health").json()["llm"] is True
     v = client.get("/version").json()
-    assert v["service_version"] == "2.3.0" and v["schema_version"] == "2"
+    assert v["service_version"] == "2.3.1" and v["schema_version"] == "2"
     assert v["model_version"] == "weed_vlm_v2-Q4_K_M + weed_vlm_v5_to_pilot_diff-lora"
     assert v["prompt"].endswith("bounding box of each plant.") and v["max_new_tokens"] == 1024
     assert v["max_plants_per_species"] == 10 and v["mask_cleanup"] is False and v["dry_sampler"] is None
