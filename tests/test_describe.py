@@ -232,6 +232,22 @@ def test_ui_page(make_client):
     assert "Photos never leave it" not in r.text
 
 
+def test_ui_footer_chase(make_client):
+    """2.3.2 footer: a quote over an inline-SVG chase band (no images or libraries), static under reduced motion."""
+    client, _ = make_client()
+    html = client.get("/ui").text
+    for s in ('id="chase"', 'class="field"', '<svg class="weed"', '<svg class="farmer"', 'aria-live="off"',
+              "IntersectionObserver", "updatePlaybackRate", 'chase.cue(weedFree ? "stroll" : "catch")',
+              "The nation that destroys its soil destroys itself.", "Franklin D. Roosevelt, 1937",
+              "There can be no life without soil and no soil without life.", "Charles E. Kellogg, 1938",
+              "About this model", 'href="docs"'):
+        assert s in html, s
+    reduced = html.split("@media (prefers-reduced-motion: reduce)")[1].split("</style>")[0]
+    assert ".chase *, .chase *::before, .chase *::after { animation: none !important; transition: none !important; }" in reduced
+    assert "if (!reduceMotion.matches) showQuote(0);" in html  # the quote stays plain text under reduced motion
+    assert "<img" not in html.split('id="chase"')[1].split("</footer>")[0]
+
+
 def test_ui_page_v220(make_client):
     """2.2.0 page: analyze and ask on one page; sample photos and icon served from /static (works offline)."""
     client, _ = make_client()

@@ -2,7 +2,15 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
-## [2.3.1] - unreleased (2026-11-28)
+## [2.3.2] - unreleased (2026-11-28)
+
+Web page only; the API, the answers and the model files are the same as 2.3.0.
+
+- The footer's static quote becomes a small animated scene: a soil strip across the page (110 px tall, 90 px on a phone) where a cartoon weed hops left to right and a farmer with a hoe jogs after it (12 s loop). Inline SVG and CSS transforms only; no images, no libraries, works offline.
+- Above the strip, a quote fades in word by word and changes every 15 s: Ralph Waldo Emerson (1878), Franklin D. Roosevelt (1937) and Charles E. Kellogg (1938). It is plain text and is not announced by screen readers (`aria-live="off"`).
+- The scene follows the page: it runs faster while a photo is analyzed; when weeds are found the farmer catches up and the weed ducks into the soil; when none are found the farmer slows to a stroll and waves. Then the normal loop comes back.
+- With reduced motion turned on, the scene stands still and the quote stays fixed. The animation pauses while the footer is off screen.
+- The "About this model" and "API reference" links stay.
 
 Web page polish only; the API, the answers and the model files are the same as 2.3.0.
 

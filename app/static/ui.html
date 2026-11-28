@@ -13,6 +13,8 @@
   --bg: #EDF1E6; --surface: #FAFBF6; --sunk: #E2E8D8; --ink: #1D291C; --ink-2: #536050; --line: #CBD4BD;
   --leaf: #2D6937; --leaf-hi: #235A2D; --on-leaf: #FFFFFF; --sprout: #94BF2D; --soil: #7A5B37;
   --straw: #F2E8CC; --straw-ink: #5B4818; --danger: #9C3A26; --danger-bg: #F7E2DA;
+  --earth: #6E5132; --earth-top: #8A6943; --earth-line: #5E442A; --skin: #E3AE80; --denim: #3E5C8A; --boot: #3A2916;
+  --wood: #A27A4A; --steel: #87939A; --hat: #E6C467;
   --stage: #172017; --shadow: 0 1px 2px rgba(29, 41, 28, .07), 0 10px 30px -16px rgba(29, 41, 28, .35);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
   --fast: 160ms; --mid: 240ms; --ease: cubic-bezier(.2, .7, .2, 1);
@@ -23,6 +25,8 @@
     --bg: #111711; --surface: #19211A; --sunk: #222C22; --ink: #E5EBDC; --ink-2: #A2AE97; --line: #2F3B2F;
     --leaf: #8BC57C; --leaf-hi: #A0D492; --on-leaf: #0F1F11; --sprout: #B4DA52; --soil: #CDAA7D;
     --straw: #2D2919; --straw-ink: #E6D39E; --danger: #EE8F78; --danger-bg: #36201A;
+  --earth: #3B2D1F; --earth-top: #5A452E; --earth-line: #30251A; --skin: #E3AE80; --denim: #7393C8; --boot: #24190F;
+  --wood: #C29A66; --steel: #A7B2B8; --hat: #E6C467;
     --stage: #0A0E0A; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -16px rgba(0, 0, 0, .7);
     color-scheme: dark;
   }
@@ -31,6 +35,8 @@
   --bg: #111711; --surface: #19211A; --sunk: #222C22; --ink: #E5EBDC; --ink-2: #A2AE97; --line: #2F3B2F;
   --leaf: #8BC57C; --leaf-hi: #A0D492; --on-leaf: #0F1F11; --sprout: #B4DA52; --soil: #CDAA7D;
   --straw: #2D2919; --straw-ink: #E6D39E; --danger: #EE8F78; --danger-bg: #36201A;
+  --earth: #3B2D1F; --earth-top: #5A452E; --earth-line: #30251A; --skin: #E3AE80; --denim: #7393C8; --boot: #24190F;
+  --wood: #C29A66; --steel: #A7B2B8; --hat: #E6C467;
   --stage: #0A0E0A; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -16px rgba(0, 0, 0, .7);
   color-scheme: dark;
 }
@@ -226,10 +232,56 @@ body[data-state="analyzing"] .scan { opacity: 1; animation: sweep 2.2s var(--eas
 .welcome-error { margin-top: 16px; text-align: left; }
 
 /* footer */
-footer { padding-top: 8px; padding-bottom: 32px; color: var(--ink-2); font-size: .9375rem; }
-.quote { margin: 20px 0 0; max-width: 46ch; }
-.quote blockquote { margin: 0; font-style: italic; color: var(--leaf); font-size: 1.0625rem; line-height: 1.45; text-wrap: balance; }
-.quote figcaption { margin-top: 4px; font-style: italic; font-size: .8125rem; color: var(--ink-2); }
+footer { padding-top: 8px; color: var(--ink-2); font-size: .9375rem; }
+/* the chase: a quote over a soil strip; a weed hops left to right, a farmer with a hoe jogs after it (transforms only) */
+.quote { margin: 28px auto 14px; min-height: 5rem; }
+.quote blockquote { margin: 0; max-width: 44ch; font-style: italic; color: var(--leaf); font-size: 1.125rem; line-height: 1.45; text-wrap: balance; }
+.quote figcaption { margin-top: 6px; font-size: .8125rem; color: var(--ink-2); }
+.quote { transition: opacity .4s var(--ease); }
+.quote.out { opacity: 0; }
+.quote.anim .qw, .quote.anim figcaption { display: inline-block; opacity: 0; transform: translateY(.3em); animation: qw-in .55s var(--ease) forwards;
+  animation-delay: calc(var(--i) * 70ms); }
+.quote.anim figcaption { display: block; animation-delay: calc(var(--i) * 70ms + 200ms); }
+@keyframes qw-in { to { opacity: 1; transform: none; } }
+.field { --sky-h: 70px; --ground-h: 40px; --fh: 64px; --wh: 34px; --gap: 92px; --catch: 50px; }
+.sky { position: relative; height: var(--sky-h); overflow: hidden; }
+.ground { height: var(--ground-h); border-top: 4px solid var(--earth-top);
+  background: radial-gradient(circle at 12% 45%, var(--earth-line) 0 2px, transparent 2.6px) 0 0 / 140px 100%,
+    radial-gradient(circle at 64% 72%, var(--earth-top) 0 2.4px, transparent 3px) 0 0 / 92px 100%,
+    radial-gradient(ellipse 3px 2px at 30% 28%, var(--earth-line) 0 100%, transparent 110%) 0 0 / 57px 100%,
+    repeating-linear-gradient(180deg, transparent 0 10px, var(--earth-line) 10px 11px), var(--earth); }
+.run { position: absolute; inset: 0; transform: translateX(55%); animation: chase-run 12s linear infinite; }
+@keyframes chase-run { from { transform: translateX(0); } to { transform: translateX(calc(100% + 220px)); } }
+.actor { position: absolute; bottom: 0; right: 100%; }
+.actor.farmer-a { right: calc(100% + var(--gap)); }
+.actor svg { display: block; overflow: visible; }
+.weed { height: var(--wh); width: calc(var(--wh) * 40 / 46); }
+.farmer { height: var(--fh); width: calc(var(--fh) * 72 / 80); }
+.dip, .gap { transition: transform .7s var(--ease); }
+.hop { animation: hop .5s cubic-bezier(.3, 0, .6, 1) infinite alternate; }
+@keyframes hop { to { transform: translateY(-9px); } }
+.w-leg, .leg, .f-arm, .f-hoe, .f-wave { transform-box: view-box; }
+.w-leg { transform-origin: 20px 33px; animation: scissor .25s ease-in-out infinite alternate; }
+.w-leg + .w-leg { animation-direction: alternate-reverse; }
+@keyframes scissor { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.bob { animation: bob .36s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-2.5px); } }
+.leg { transform-origin: 33px 54px; animation: stride .36s ease-in-out infinite alternate; }
+.leg + .leg { animation-direction: alternate-reverse; }
+@keyframes stride { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.f-hoe { transform-origin: 37px 36px; transition: transform .6s var(--ease); }
+.f-wave { transform-origin: 29px 36px; transition: transform .5s var(--ease); }
+.f-fill-leaf { fill: var(--leaf); } .f-fill-sprout { fill: var(--sprout); } .f-fill-skin { fill: var(--skin); }
+.f-fill-denim { fill: var(--denim); } .f-fill-hat { fill: var(--hat); } .f-fill-steel { fill: var(--steel); } .f-fill-soil { fill: var(--soil); }
+.s-leaf { stroke: var(--leaf); } .s-denim { stroke: var(--denim); } .s-boot { stroke: var(--boot); } .s-wood { stroke: var(--wood); }
+.field svg path, .field svg line { stroke-linecap: round; stroke-linejoin: round; }
+/* reactions to the app (app/static/ui.html, chase): faster while analyzing (playbackRate), catch, stroll and wave */
+.field[data-cue="catch"] .gap { transform: translateX(var(--catch)); }
+.field[data-cue="catch"] .dip { transform: translateY(115%); transition-delay: .55s; }
+.field[data-cue="catch"] .f-hoe { transform: rotate(-38deg); }
+.field[data-cue="stroll"] .f-wave { animation: wave .45s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: rotate(-150deg); } to { transform: rotate(-115deg); } }
+.chase[data-run="off"] * { animation-play-state: paused !important; }
 .foot-row { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; border-top: 1px solid var(--line); padding-top: 16px; }
 .linkish { border: 0; background: none; padding: 0; color: var(--leaf); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
 #about { max-width: 72ch; margin-top: 12px; }
@@ -247,8 +299,14 @@ body[data-state="welcome"] #work { display: none; }
   .stage { border-radius: 14px; }
   .msg { max-width: 94%; }
 }
+@media (max-width: 480px) {
+  .field { --sky-h: 58px; --ground-h: 32px; --fh: 52px; --wh: 28px; --gap: 72px; --catch: 38px; }
+  .quote { min-height: 6rem; }
+  .quote blockquote { font-size: 1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .chase *, .chase *::before, .chase *::after { animation: none !important; transition: none !important; }  /* a still scene */
   body[data-state="analyzing"] .scan { animation: none; transform: translateY(120%); }
   .spin, .steps li.active .dot { animation: none; border-top-color: var(--sprout); }
   .typing i { animation: none; opacity: .7; }
@@ -399,15 +457,12 @@ body[data-state="welcome"] #work { display: none; }
   </section>
 </main>
 
-<footer class="wrap">
+<footer>
+  <div class="wrap">
   <div class="foot-row">
     <button type="button" class="linkish" id="aboutLink" aria-expanded="false" aria-controls="about">About this model</button>
     <a href="docs">API reference</a>
   </div>
-  <figure class="quote">
-    <blockquote>What is a weed? A plant whose virtues have not yet been discovered.</blockquote>
-    <figcaption>Ralph Waldo Emerson, 1878</figcaption>
-  </figure>
   <div id="about" hidden>
     <ul>
       <li>The model finds fewer than half of the weed plants (45% on held-out validation photos) and often misses tiny seedlings, so the counts are a lower bound. On weed-free held-out photos it named a weed on about 7% of them. A plant check hides plants whose marked area is not green, but not green objects or crops, so check the picture before acting.</li>
@@ -415,6 +470,43 @@ body[data-state="welcome"] #work { display: none; }
       <li id="versionText" hidden></li>
       <li>Answers to questions come from a pilot model. When its sentence disagrees with the marked plants on species or count, the page shows the marked plants' fact instead.</li>
     </ul>
+  </div>
+  </div>
+  <div class="chase" id="chase" data-run="on">
+    <figure class="quote wrap" id="quote" aria-live="off">
+      <blockquote id="quoteText">What is a weed? A plant whose virtues have not yet been discovered.</blockquote>
+      <figcaption id="quoteWho">Ralph Waldo Emerson, 1878</figcaption>
+    </figure>
+    <div class="field" id="field" aria-hidden="true">
+      <div class="sky">
+        <div class="run"><div class="actor"><div class="dip"><svg class="weed" viewBox="0 0 40 46" focusable="false">
+          <g class="hop">
+            <path class="w-leg s-leaf" d="M18 33 L16 43 h-3" fill="none" stroke-width="2.4"/>
+            <path class="w-leg s-leaf" d="M22 33 L24 43 h3" fill="none" stroke-width="2.4"/>
+            <path class="f-fill-sprout s-leaf" stroke-width="1.2" d="M20 21 C9 22 2 13 4 3 C13 4 19 11 20 21 Z"/>
+            <path class="f-fill-sprout s-leaf" stroke-width="1.2" d="M20 21 C31 22 38 13 36 3 C27 4 21 11 20 21 Z"/>
+            <path class="s-leaf" fill="none" stroke-width=".9" d="M19 19 Q13 13 8 7 M21 19 Q27 13 32 7"/>
+            <ellipse class="f-fill-leaf" cx="20" cy="27.5" rx="7.5" ry="7"/>
+            <circle cx="18.2" cy="26.4" r="1.8" fill="#fff"/><circle cx="22.6" cy="26.4" r="1.8" fill="#fff"/>
+            <circle cx="18.9" cy="26.6" r=".9" fill="#1B241B"/><circle cx="23.3" cy="26.6" r=".9" fill="#1B241B"/>
+          </g></svg></div></div></div>
+        <div class="run"><div class="actor farmer-a"><div class="gap"><svg class="farmer" viewBox="0 0 72 80" focusable="false">
+          <g class="leg"><path class="s-denim" d="M31 54 L31 74" fill="none" stroke-width="6"/><path class="s-boot" d="M29 76 h6" fill="none" stroke-width="4.5"/></g>
+          <g class="leg"><path class="s-denim" d="M35 54 L35 74" fill="none" stroke-width="6"/><path class="s-boot" d="M33 76 h6" fill="none" stroke-width="4.5"/></g>
+          <g class="bob">
+            <g class="f-wave"><path class="s-leaf" d="M29 36 L24 48" fill="none" stroke-width="5"/><circle class="f-fill-skin" cx="23.6" cy="49.2" r="2.6"/></g>
+            <rect class="f-fill-leaf" x="24" y="31" width="17" height="25" rx="6"/>
+            <rect class="f-fill-denim" x="26.5" y="42" width="12" height="14" rx="3"/>
+            <circle class="f-fill-skin" cx="33" cy="24" r="7.5"/><circle cx="36.6" cy="23.2" r="1" fill="#2A1E12"/>
+            <ellipse class="f-fill-hat" cx="33" cy="18.5" rx="13" ry="2.8"/><path class="f-fill-hat" d="M26 18.5 Q33 6.5 40 18.5 Z"/>
+            <rect class="f-fill-soil" x="26.7" y="15.4" width="12.6" height="2.2" rx="1"/>
+            <g class="f-hoe"><line class="s-wood" x1="29" y1="29" x2="65" y2="65" stroke-width="3"/>
+              <path class="f-fill-steel" d="M61 63 L70 69 L67 74 L58 68 Z"/>
+              <path class="s-leaf" d="M37 36 L48 48" fill="none" stroke-width="5"/><circle class="f-fill-skin" cx="48" cy="48" r="2.8"/></g>
+          </g></svg></div></div></div>
+      </div>
+      <div class="ground"></div>
+    </div>
   </div>
 </footer>
 
@@ -425,7 +517,53 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const params = new URLSearchParams(location.search);
 const TIMEOUT_S = Number(params.get("timeout_s")) || 330;  // the server's model timeout is 300 s (CPU servers are slow)
 const ASK_TIMEOUT_S = 120;
-const STEP_AT_MS = [0, 2200, 4600];  // step text while /describe runs (one request, so the steps are paced by time)
+const STEP_AT_MS = [0, 2200, 4600];
+/* The footer chase: CSS animations; JS only changes their speed (playbackRate, no jumps), the catch/stroll cues,
+   the quote rotation and the off-screen pause. Reduced motion: a still scene and a static quote. */
+const chase = (() => {
+  const band = document.getElementById("chase"), field = document.getElementById("field");
+  const QUOTES = [["What is a weed? A plant whose virtues have not yet been discovered.", "Ralph Waldo Emerson, 1878"],
+                  ["The nation that destroys its soil destroys itself.", "Franklin D. Roosevelt, 1937"],
+                  ["There can be no life without soil and no soil without life.", "Charles E. Kellogg, 1938"]];
+  let qi = 0, onScreen = true, timer = 0;
+  const anims = () => field.getAnimations({ subtree: true })  // loops only: the catch/stroll moves are transitions
+    .filter((a) => a instanceof CSSAnimation && a.animationName !== "wave");
+  const rate = (r) => anims().forEach((a) => a.updatePlaybackRate(r));
+  function onStage() {  // a cue must be seen: put the pair mid-band if they are off screen
+    for (const a of anims()) {
+      if (a.animationName !== "chase-run") continue;
+      const D = a.effect.getTiming().duration, t = a.currentTime % D;
+      if (t < 0.3 * D || t > 0.75 * D) a.currentTime = a.currentTime - t + 0.5 * D;
+    }
+  }
+  function reset() { clearTimeout(timer); delete field.dataset.cue; rate(1); }
+  function cue(kind) {
+    if (reduceMotion.matches) return;
+    clearTimeout(timer); onStage(); field.dataset.cue = kind;
+    rate(kind === "catch" ? 0 : 0.4);
+    timer = setTimeout(reset, kind === "catch" ? 3400 : 5000);
+  }
+  function state(name) {
+    if (reduceMotion.matches || name === "result") return;
+    reset(); if (name === "analyzing") rate(2.2);
+  }
+  function showQuote(i) {
+    const [text, who] = QUOTES[i], bq = document.getElementById("quoteText"), q = document.getElementById("quote");
+    const words = text.split(" "); bq.replaceChildren();
+    words.forEach((w, k) => { if (k) bq.append(" "); const s = document.createElement("span"); s.className = "qw";
+      s.style.setProperty("--i", k); s.textContent = w; bq.append(s); });
+    const a = document.getElementById("quoteWho"); a.textContent = who; a.style.setProperty("--i", words.length);
+    q.classList.add("anim"); q.classList.remove("out");
+  }
+  if (!reduceMotion.matches) showQuote(0);
+  setInterval(() => {
+    if (reduceMotion.matches || !onScreen || document.hidden) return;
+    document.getElementById("quote").classList.add("out");
+    setTimeout(() => showQuote(qi = (qi + 1) % QUOTES.length), 450);
+  }, 15000);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; band.dataset.run = onScreen ? "on" : "off"; }).observe(band);
+  return { cue, state };
+})();  // step text while /describe runs (one request, so the steps are paced by time)
 const CHECK_PATH = "m3.5 8.5 3 3 6-7";
 const OTHER_SPECIES = ["Ragweed", "Waterhemp", "Goosegrass", "Carpetweed"];  // for "Any ...?" chips
 
@@ -456,6 +594,7 @@ $("theme").addEventListener("click", () => {
 /* ---------- state ---------- */
 function setState(name) {
   document.body.dataset.state = name;
+  chase.state(name);
   $("panelReady").hidden = name !== "ready";
   $("panelProgress").hidden = name !== "analyzing";
   $("panelError").hidden = name !== "error";
@@ -678,6 +817,7 @@ async function showResult(d) {
 
   const total = d.legend.reduce((n, item) => n + item.count, 0);
   const weedFree = total === 0;
+  chase.cue(weedFree ? "stroll" : "catch");
   $("okmark").toggleAttribute("hidden", !weedFree);  // an SVG element has no .hidden property
   if (weedFree) {
     $("resultTitle").textContent = "No weeds found";
