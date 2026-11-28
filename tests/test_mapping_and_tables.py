@@ -49,6 +49,17 @@ def test_llm_request_layout_matches_training():
     assert dry["max_tokens"] == 1536 and dry["dry_multiplier"] == 0.8 and dry["dry_penalty_last_n"] == 4096
 
 
+def test_lora_scale_is_always_sent(monkeypatch):
+    """2.3.0: /describe = difference LoRA at scale 0, /ask = scale 1, both explicit (the server default was 1.0)."""
+    from app.llm import LlamaServer
+    sent = []
+    llm = LlamaServer("http://x", loras=1)
+    monkeypatch.setattr(llm, "_post", lambda body: sent.append(body))
+    llm.answer(b"x"); llm.ask(b"x", "Is there ragweed?")
+    assert sent[0]["lora"] == [{"id": 0, "scale": 0.0}] and sent[1]["lora"] == [{"id": 0, "scale": 1.0}]
+    assert sent[1]["messages"][0]["content"][1]["text"] == "\nIs there ragweed?"
+
+
 def test_prompt_is_the_v2_training_prompt():
     """= data/vlm_weed_v4_qwen3/build.py NEW_PROMPT (the user turn after <image>\n)."""
     assert PHOTO_PROMPT == ("Find the weeds in this photo. For each weed species, give the species, growth stage "

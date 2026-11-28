@@ -1,0 +1,98 @@
+[
+ {
+  "print_id": "P01",
+  "file": "4011b83f7936bed52dbb3043.png",
+  "sha256": "653827a75ab5ec40f519d217ddf8144e5c85dbdf19305756f78242f945a008a1",
+  "expected": {
+   "Goosegrass": 1,
+   "Carpetweed": 1
+  }
+ },
+ {
+  "print_id": "P02",
+  "file": "cc15047fa895fe71c6eda187.png",
+  "sha256": "ddf5683ebba0efd56a105554d57a4c0a77c823cd54d9eee33f6b2fe2ce1265c3",
+  "expected": {
+   "Hybrid goosefoot": 1
+  }
+ },
+ {
+  "print_id": "P03",
+  "file": "0b22e3d975f5b2c2bccf631e.png",
+  "sha256": "a93d11931f2791748130c3156afd83b927aceb9c9280d7ad050bddbcf817b373",
+  "expected": {
+   "MorningGlory": 1
+  }
+ },
+ {
+  "print_id": "P04",
+  "file": "aa1cc8f49db0b23eb3d2e9da.png",
+  "sha256": "00f4d2192c9d9c14b46c2cfd06d1d446d8b8e557c4e4b09bea8952f3f8f310aa",
+  "expected": {
+   "Ragweed": 1
+  }
+ },
+ {
+  "print_id": "P05",
+  "file": "373caec777ce9bf77281990d.png",
+  "sha256": "7f54daf36488f8d58acb9e48ac599ad5fcc0212dffbf6090e9eeb994bd08dbb4",
+  "expected": {
+   "SpottedSpurge": 1
+  }
+ },
+ {
+  "print_id": "P06",
+  "file": "a63f8bde61fb6983ac5c5871.png",
+  "sha256": "aec685dd1a489c4503903377cc7218b0d3ab537c945f53d11c00aed89e3c8f45",
+  "expected": {
+   "SpottedSpurge": 1,
+   "Waterhemp": 1
+  }
+ },
+ {
+  "print_id": "P07",
+  "file": "994387fe2ceba74cce93b799.png",
+  "sha256": "ce24e42b4c2c90a2d6eefeba7edaff891e575bfa1d6d6fcfdf9016998331f9c5",
+  "expected": {
+   "Thorn apple": 1
+  }
+ },
+ {
+  "print_id": "P08",
+  "file": "80e2f571ac562daee68c250e.png",
+  "sha256": "becb7a28e05165757e7ea95411aedbe53958322a753f37d492aa7f11dc0c6ed7",
+  "expected": {
+   "Waterhemp": 1
+  }
+ },
+ {
+  "print_id": "P09",
+  "file": "794c9559ff71f305a5083dc2.png",
+  "sha256": "ef664729acf5d2674ad5569d01e45a54064bb2a94da5e10faab1d997f6f7ad9c",
+  "expected": {
+   "White goosefoot": 1
+  }
+ },
+ {
+  "print_id": "P10",
+  "file": "001c21c3f1094e9e4a3a1cd1.png",
+  "sha256": "431ce84b0d08dd1c231b6ccb3db78fa1007e825183f097786f82e257303255ee",
+  "expected": {}
+ },
+ {
+  "print_id": "P11",
+  "file": "920b279f917e57baea0559fe.png",
+  "sha256": "0b2da0fd375c875a6b09407cdc43f6db00f24a40173a8d5f479a82e0b9d52b99",
+  "expected": {
+   "Creeping thistle": 4
+  }
+ },
+ {
+  "print_id": "P12",
+  "file": "5e64aef9db7b8b6142cea313.png",
+  "sha256": "20c92c67d50293f65580436ece6c594fbc729f7f68bf5213174188c2ddb6ec92",
+  "expected": {
+   "Thorn apple": 3
+  }
+ }
+]

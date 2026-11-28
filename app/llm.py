@@ -22,8 +22,9 @@ class Answer:
 def build_request(jpeg: bytes, max_tokens: int = GENERATION["max_tokens"], dry: bool = False,
                   prompt: str = PHOTO_PROMPT, lora: int | None = None, loras: int = 0):
     """Same layout as training and the Step 2 gate: image first, then "\\n" + prompt; no system message.
-    With `loras` adapters loaded in llama-server, adapter `lora` gets scale 1 and every other one 0 (an omitted
-    `lora` field would mean llama-server's global scales, all 0 with --lora-init-without-apply = the bare base)."""
+    With `loras` adapters loaded in llama-server, every adapter's scale is sent explicitly: `lora` gets 1, the others 0
+    (lora=None: all 0). Never omit the field: llama.cpp b12169 lists the adapter at scale 1.0 even with
+    --lora-init-without-apply, so an omitted field ran /describe on base + pilot and found no weeds (2.3.0 test)."""
     url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
     content = [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": "\n" + prompt}]
     body = dict(messages=[{"role": "user", "content": content}], stream=False,
@@ -37,19 +38,20 @@ class LlamaServer:
     def __init__(self, base_url: str, timeout_s: float = 120.0, max_tokens: int = GENERATION["max_tokens"],
                  dry: bool = False, loras: int = 0):
         self.base_url = base_url.rstrip("/")
-        self.loras = loras  # 0: one merged model (2.0.x); 2: base + v5 LoRA (id 0, JSON) + pilot LoRA (id 1, /ask)
+        self.loras = loras  # 0: merged v5 only (2.0.x, no /ask); 1: merged v5 + difference LoRA (pilot - v5) at id 0
         self.timeout_s = timeout_s
         self.max_tokens = max_tokens
         self.dry = dry
 
     def answer(self, jpeg: bytes) -> Answer:
-        return self._post(build_request(jpeg, self.max_tokens, self.dry, lora=0, loras=self.loras))
+        """Merged v5 exactly (= 2.0.1): the difference LoRA at scale 0, sent explicitly."""
+        return self._post(build_request(jpeg, self.max_tokens, self.dry, lora=None, loras=self.loras))
 
     def ask(self, jpeg: bytes, question: str) -> Answer:
-        """The pilot LoRA's sentence answer (no DRY: the pilot numbers were measured without it)."""
-        if self.loras < 2:
-            raise LLMError("/ask needs the pilot LoRA: start llama-server with both LoRAs and set LLM_LORAS (README).")
-        return self._post(build_request(jpeg, self.max_tokens, prompt=question, lora=1, loras=self.loras))
+        """Merged v5 + (pilot - v5) at scale 1 = the pilot's sentence answer (no DRY: the pilot was measured without it)."""
+        if self.loras < 1:
+            raise LLMError("/ask needs the difference LoRA: start llama-server with it and set LLM_LORAS (README).")
+        return self._post(build_request(jpeg, self.max_tokens, prompt=question, lora=0, loras=self.loras))
 
     def _post(self, body: dict) -> Answer:
         try:

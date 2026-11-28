@@ -24,7 +24,7 @@ It runs on your computer in Docker, with or without an NVIDIA GPU, and answers i
 
 > 3 Waterhemp weeds (plants 1-3). They are currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but its tiny seedlings are highly susceptible to rotary hoeing. It can keep emerging into late July, so continue in-row weeding as long as possible to remove later flushes. (Source: Waterhemp, Cornell University CALS, Weed Science.)
 
-Version 2.1 runs the same v5 weights as 2.0 as a LoRA on a shared base, next to a second "ask" LoRA that answers questions about a photo in one sentence (`/ask`); see [CHANGELOG.md](CHANGELOG.md). On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
+Version 2.3 runs the 2.0.1 model file unchanged for `/describe` and `/analyze`, plus one small "difference" LoRA that turns it into the ask model for `/ask` (one-sentence answers about a photo); see [CHANGELOG.md](CHANGELOG.md). **2.1.0 and 2.2.0 had a CropAndWeed regression** (more "No weeds found" on CropAndWeed photos; species F1 on those photos 0.43 instead of 0.52). 2.3.0 fixes it, so use 2.3.0. On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
 
 ## Before you start (one time)
 
@@ -32,12 +32,12 @@ Version 2.1 runs the same v5 weights as 2.0 as a LoRA on a shared base, next to 
 2. **NVIDIA toolkit (GPU only):** install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and check that `docker run --rm --gpus all ubuntu nvidia-smi` lists your GPU. No NVIDIA GPU? Skip this and use `cpu` instead of `gpu` below.
 3. **GitHub image login:** accept the repo invite, create a [classic token with only `read:packages`](https://github.com/settings/tokens/new?scopes=read:packages&description=weed-vlm-ghcr), then run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` and paste the token as the password.
 4. **Hugging Face login:** send the owner your Hugging Face username and accept the invite to the `Sgp26-winners` organisation (the private model repo `Sgp26-winners/weed-vlm-qwen3vl4b` holds both v1 and v2). Then install the `hf` tool (`pipx install huggingface_hub`), create a [Read token](https://huggingface.co/settings/tokens) and run `hf auth login`.
-5. **Hardware:** an NVIDIA GPU with 8 GB (the model uses ~6.7 GB) or the `cpu` profile (much slower); about 7 GB of free disk and 6 GB of free RAM.
+5. **Hardware:** an NVIDIA GPU with 8 GB (the model uses ~6.9 GB) or the `cpu` profile (much slower); about 7 GB of free disk and 6 GB of free RAM.
 
 ## Run it
 
 1. `git clone https://github.com/TahnoonAlmazrouei/weed-vlm-service.git && cd weed-vlm-service`: downloads this repo.
-2. `bash scripts/download_models.sh`: downloads the model files (about 6.3 GB) into `./models` and checks them.
+2. `bash scripts/download_models.sh`: downloads the model files (about 6.2 GB) into `./models` and checks them.
 3. `docker compose --profile gpu pull`: downloads the two container images.
 4. `docker compose --profile gpu up -d`: starts the service in the background.
 5. `docker compose --profile gpu ps`: shows both containers; wait until both say "(healthy)" (30-60 s).
@@ -63,7 +63,7 @@ The 3 sample photos in `app/static/samples/` are unchanged copies of val_select 
 ## Switch back to 2.0.1
 
 2.0.1 (one merged model, no `/ask`) stays available: its image `weed-vlm-service:2.0.1` and model `weed_vlm_v2-Q4_K_M.gguf` are kept.
-`git switch --detach v2.0.1 && docker compose --profile gpu up -d --force-recreate`; back to 2.1: `git switch -` and the same `up` command.
+`git switch --detach v2.0.1 && docker compose --profile gpu up -d --force-recreate`; back to 2.3: `git switch -` and the same `up` command.
 
 ## Stop it
 
