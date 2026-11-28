@@ -22,16 +22,18 @@ def test_missing_model_files_reported_and_logged(tmp_path, caplog):
             h = client.get("/health").json()
     assert h["status"] == "degraded" and h["llm"] is False and h["sam"] is False
     text = "\n".join(h["problems"])
-    for f in ("weed_vlm_v2-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf", "sam2.1_hiera_tiny.pt",
+    for f in ("qwen3vl8b-nf4base-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf", "weed_vlm_v5-lora.gguf",
+              "weed_vlm_ask_pilot-lora.gguf", "sam2.1_hiera_tiny.pt",
               "not reachable", "download_models.sh"):
         assert f in text
     assert text.count("sam2.1_hiera_tiny.pt") == 1  # the SAM file is listed once
-    assert "SERVICE NOT READY" in caplog.text and "weed_vlm_v2-Q4_K_M.gguf" in caplog.text
+    assert "SERVICE NOT READY" in caplog.text and "qwen3vl8b-nf4base-Q4_K_M.gguf" in caplog.text
     assert "Model server: Model server not reachable" in caplog.text
 
 
 def test_all_files_present_is_ok(tmp_path):
-    for f in ("weed_vlm_v2-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf"):
+    for f in ("qwen3vl8b-nf4base-Q4_K_M.gguf", "weed_vlm_v2-mmproj-F16.gguf", "weed_vlm_v5-lora.gguf",
+              "weed_vlm_ask_pilot-lora.gguf"):
         (tmp_path / f).write_bytes(b"x")
     s = Settings(models_dir=str(tmp_path))
     h = TestClient(create_app(s, llm=FakeLLM(), sam=FakeSam(), load_sam=False)).get("/health").json()

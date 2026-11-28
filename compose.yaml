@@ -23,9 +23,10 @@ services:
     profiles: [gpu]
     image: ghcr.io/ggml-org/llama.cpp:server-cuda-b12169
     # image tokens 64..600 = training pixel limits 65536..614656 / (32*32)
+    # 2.1.0: one base + 2 LoRAs, chosen per request (app/llm.py): id 0 = v5 (JSON), id 1 = ask pilot (/ask sentences)
     # --cache-ram 0: no RAM prompt cache (b12169 default 8192 MiB grows ~90 MB per photo; the OOM killer stopped
     # llama-server after ~80 photos on a 7.7 GB WSL laptop). Every photo is a new prompt, so the cache never helps.
-    command: ["-m", "/models/${LLM_MODEL:-weed_vlm_v2-Q4_K_M.gguf}", "--mmproj", "/models/weed_vlm_v2-mmproj-F16.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600", "-ngl", "99", "--cache-ram", "0"]
+    command: ["-m", "/models/${LLM_MODEL:-qwen3vl8b-nf4base-Q4_K_M.gguf}", "--mmproj", "/models/weed_vlm_v2-mmproj-F16.gguf", "--lora", "/models/weed_vlm_v5-lora.gguf", "--lora", "/models/weed_vlm_ask_pilot-lora.gguf", "--lora-init-without-apply", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600", "-ngl", "99", "--cache-ram", "0"]
     deploy:
       resources:
         reservations:
@@ -38,18 +39,19 @@ services:
     <<: *llm-common
     profiles: [cpu]
     image: ghcr.io/ggml-org/llama.cpp:server-b12169
-    command: ["-m", "/models/${LLM_MODEL:-weed_vlm_v2-Q4_K_M.gguf}", "--mmproj", "/models/weed_vlm_v2-mmproj-F16.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600", "--cache-ram", "0"]
+    command: ["-m", "/models/${LLM_MODEL:-qwen3vl8b-nf4base-Q4_K_M.gguf}", "--mmproj", "/models/weed_vlm_v2-mmproj-F16.gguf", "--lora", "/models/weed_vlm_v5-lora.gguf", "--lora", "/models/weed_vlm_ask_pilot-lora.gguf", "--lora-init-without-apply", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "--jinja", "--image-min-tokens", "64", "--image-max-tokens", "600", "--cache-ram", "0"]
 
   app:
     profiles: [gpu, cpu]
-    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-2.0.1}
+    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-2.1.0}
     build:
       context: .
       dockerfile: docker/Dockerfile
     environment:
       LLM_URL: http://llm:8080
-      LLM_MODEL: ${LLM_MODEL:-weed_vlm_v2-Q4_K_M.gguf}   # the app checks this file exists in /models
-      MODEL_VERSION: ${MODEL_VERSION:-weed_vlm_v2-Q4_K_M}
+      LLM_MODEL: ${LLM_MODEL:-qwen3vl8b-nf4base-Q4_K_M.gguf}   # the app checks this file and the LoRAs exist in /models
+      LLM_LORAS: weed_vlm_v5-lora.gguf,weed_vlm_ask_pilot-lora.gguf   # same order as the --lora flags above
+      MODEL_VERSION: ${MODEL_VERSION:-weed_vlm_v5-lora on qwen3vl8b-nf4base-Q4_K_M}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
       LLM_DRY: ${LLM_DRY:-0}
       SAM_CLEANUP: ${SAM_CLEANUP:-0}

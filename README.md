@@ -9,7 +9,7 @@ It runs on your computer in Docker, with or without an NVIDIA GPU, and answers i
 
 > 3 Waterhemp weeds (plants 1-3). They are currently in the vegetative stage (leafy, not yet flowering). Waterhemp competes with crops, but its tiny seedlings are highly susceptible to rotary hoeing. It can keep emerging into late July, so continue in-row weeding as long as possible to remove later flushes. (Source: Waterhemp, Cornell University CALS, Weed Science.)
 
-Version 2.0 uses the 8B v2 model and a new answer format (one entry per plant); see [CHANGELOG.md](CHANGELOG.md). On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
+Version 2.1 runs the same v5 weights as 2.0 as a LoRA on a shared base, next to a second "ask" LoRA that answers questions about a photo in one sentence (`/ask`); see [CHANGELOG.md](CHANGELOG.md). On 1,159 held-out validation photos it found 45% of the weed plants (plant F1 0.51, species F1 0.80) and reported a weed on 7% of the weed-free photos; it does well on clear single plants and often misses tiny seedlings, so counts are a lower bound ([MODEL_CARD.md](MODEL_CARD.md)).
 
 ## Before you start (one time)
 
@@ -32,7 +32,13 @@ Version 2.0 uses the 8B v2 model and a new answer format (one entry per plant); 
 
 - **In the browser:** open http://localhost:8000/ui, choose or take a photo, press Analyze.
 - **From an app, simple:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/describe` (use the path of a real photo; keep the `@`). You get a short text per species, a colour legend and the picture with numbered plants.
+- **Ask a question:** `/describe` returns a `photo_id`; then `curl -H 'Content-Type: application/json' -d '{"photo_id":"<photo_id>","question":"How many waterhemp plants are there?"}' http://localhost:8000/ask`. You get a one-sentence `answer` and the masks of the plants it is about. The plants from `/describe` are the facts: if the sentence disagrees with them on species or count, `answer` is the `/describe` fact instead, `"disagreement": true`, and the sentence is in `model_answer`. The service keeps the last 100 photos until it restarts (`ASK_CACHE_PHOTOS`). On 200 validation questions the ask LoRA named the right species with F1 0.73, answered yes/no right 87% and counts right 88% of the time.
 - **From an app, full data:** `curl -F image=@/path/to/your/photo.jpg http://localhost:8000/analyze` gives the numbered plants (box, mask, stage), a per-species summary and every field. See [docs/INTEGRATION.md](docs/INTEGRATION.md).
+
+## Switch back to 2.0.1
+
+2.0.1 (one merged model, no `/ask`) stays available: its image `weed-vlm-service:2.0.1` and model `weed_vlm_v2-Q4_K_M.gguf` are kept.
+`git switch --detach v2.0.1 && docker compose --profile gpu up -d --force-recreate`; back to 2.1: `git switch -` and the same `up` command.
 
 ## Stop it
 

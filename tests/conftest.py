@@ -23,6 +23,11 @@ class FakeLLM:
             raise self.answer_text
         return self.answer_text if isinstance(self.answer_text, Answer) else Answer(self.answer_text, False, 30)
 
+    def ask(self, jpeg, question):
+        from app.llm import Answer
+        self.seen.append((jpeg, question))
+        return Answer(self.ask_text)
+
     def ready(self):
         return True
 

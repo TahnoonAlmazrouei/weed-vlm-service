@@ -2,6 +2,16 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.1.0] - unreleased (2026-11-28)
+
+Same `/analyze` and `/describe` answers as 2.0.1 (`schema_version` "2"); new `POST /ask`. The model files change.
+
+- llama-server loads one base (`qwen3vl8b-nf4base-Q4_K_M.gguf`: the Qwen3-VL-8B base as the QLoRA training saw it, NF4 then dequantized, Q4_K_M) and two LoRAs, chosen per request: id 0 = v5 (`weed_vlm_v5-lora.gguf`; JSON, boxes, masks), id 1 = ask pilot (`weed_vlm_ask_pilot-lora.gguf`; sentences only, never JSON). The projector `weed_vlm_v2-mmproj-F16.gguf` is unchanged. On val_select_300 the base + v5 LoRA gave plant F1 0.573 and species F1 0.833 (2.0.1 merged model: 0.575 and 0.836) and 0/104 weed-free false alarms (2.0.1: 4/104); 1.4 s per photo, 6.9 GB GPU memory.
+- `/describe` also returns `photo_id` (first 16 hex digits of the photo's SHA-256) and keeps the photo's plants and masks in memory (last `ASK_CACHE_PHOTOS`=100 photos).
+- `POST /ask {photo_id, question}`: the ask LoRA's sentence, the question type (describe, species, count, yes/no, stage, locate) and the masks of the plants the question or answer is about (all plants for describe questions). If the sentence disagrees with the cached plants on species or count, `answer` is the plants' fact, `disagreement` is true and the sentence stays in `model_answer`. Ask LoRA on val_select_text_200 (laptop, Q4_K_M; accepted): species F1 0.735, yes/no 0.866, count 0.875 (pod bf16: 0.776, 0.851, 0.850; the gap is Q4_K_M quantization).
+- New settings: `LLM_LORAS` (LoRA files in `--lora` order; empty = one merged model, no `/ask`), `ASK_CACHE_PHOTOS`.
+- 2.0.1 stays runnable: tag `v2.0.1`, image `weed-vlm-service:2.0.1`, model `weed_vlm_v2-Q4_K_M.gguf` (README, "Switch back").
+
 ## [2.0.1] - 2026-11-15
 
 Documentation and warning text only; same model, code paths, settings and answer format (`schema_version` "2").

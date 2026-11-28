@@ -157,7 +157,7 @@ def test_describe_endpoint(make_client, answer, n):
     r = post(client, jpeg_bytes(2000, 1500))
     assert r.status_code == 200
     d = r.json()
-    assert set(d) == {"text", "legend", "overlay_png_base64", "warnings"}
+    assert set(d) == {"photo_id", "text", "legend", "overlay_png_base64", "warnings"}
     assert len(d["legend"]) == n
     assert d["text"].startswith("I found 2 ") == (n == 2) and (d["text"] == NO_WEEDS_TEXT) == (n == 0)
     assert not any(w in d["text"] for w in d["warnings"])  # warnings are separate, never inside the text
