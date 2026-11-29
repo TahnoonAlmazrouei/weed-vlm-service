@@ -11,6 +11,7 @@ Every photo shown in this repo, where it comes from and its licence. No CropAndW
 | [`images/chase.gif`](images/chase.gif) | Footer animation of `/ui` (2.3.2), recorded with Playwright | `app/static/ui.html` | own work | Apache 2.0 (this repo) |
 | [`images/gallery.jpg`](images/gallery.jpg) | Six photos marked by service 2.3.2, see below | | | |
 | [`images/hero.png`](images/hero.png) | `/ui` result for P01, 2.3.2, 1280 px, light theme | `20221009_iPhoneSE_YL_43.jpg` (P01) | 2SeasonWeedDet8 | CC BY-NC 4.0 |
+| [`images/ask.png`](images/ask.png) | `/ui` Ask card for P01, "How many Goosegrass?" and its checked answer, 2.3.2, 1400 px, light theme | `20221009_iPhoneSE_YL_43.jpg` (P01) | 2SeasonWeedDet8 | CC BY-NC 4.0 |
 | [`images/architecture.png`](images/architecture.png) | Architecture diagram, built by [`tools/architecture/`](../tools/architecture/) | P01 photo, its `/describe` overlay, `/ui` and chat screenshots | 2SeasonWeedDet8 | CC BY-NC 4.0 |
 
 ### Gallery tiles (`images/gallery.jpg`)
@@ -32,7 +33,6 @@ Left to right, top row first.
 |---|---|---|---|
 | [`images/phone.png`](images/phone.png) | `/ui` result for P01 on a 390 px phone, 2.3.2 | `20221009_iPhoneSE_YL_43.jpg` (P01) | 2SeasonWeedDet8 |
 | [`images/hero_single.png`](images/hero_single.png) | 3 Waterhemp plants, masks, legend and cited advice (2.2.0 UI) | `20220825_iPhoneSE_YL_8.jpg` | 2SeasonWeedDet8 |
-| [`images/ask.png`](images/ask.png) | Ask chat: a count, a yes/no and a location (2.2.0 UI) | `20220825_iPhoneSE_YL_8.jpg` | 2SeasonWeedDet8 |
 | [`images/example_overlay.png`](images/example_overlay.png) | `/describe` overlay: 3 Waterhemp plants | `20220825_iPhoneSE_YL_8.jpg` | 2SeasonWeedDet8 |
 
 ## Sample photos on the page

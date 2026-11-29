@@ -27,7 +27,10 @@ Runs offline on one laptop with an 8 GB NVIDIA GPU.
 
 ## The app
 
-<img src="docs/images/hero.png" width="100%" alt="Weed finder UI: photo with numbered masks next to the summary and advice">
+<p align="center">
+  <img src="docs/images/hero.png" width="64%" alt="Weed finder result: numbered masks, summary and advice">
+  <img src="docs/images/ask.png" width="33%" alt="Asking about the photo: a question and the checked answer">
+</p>
 
 Drop a photo, pick one of the samples, or use the camera. Toggle the outlines, tap a species to see its plants, then ask about the photo in the chat below the result. Light and dark themes, works on a phone.
 
@@ -76,8 +79,11 @@ Model weights are private. To request access, contact me through my [GitHub prof
 
 ## Training
 
-Qwen3-VL-8B fine-tuned with QLoRA on 2SeasonWeedDet8, CropAndWeed and WeedVision14.
-Training code and data prep: coming soon in a separate repo.
+Qwen3-VL-8B, fine-tuned with QLoRA on a weed benchmark we built by combining three public datasets (2SeasonWeedDet8, CropAndWeed, WeedVision14).
+
+- **Our own growth-stage labels.** None of the source datasets had them, so the team labelled and reviewed every plant by hand.
+- **One model, three jobs.** It names each weed's species, growth stage and location, and a second adapter lets the same model answer questions about the photo.
+- **From 25% to 83%.** Fine-tuning raised species F1 from 25% for the untrained model to 83%.
 
 ## Credits and licence
 
