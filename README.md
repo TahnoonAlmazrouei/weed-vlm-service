@@ -8,6 +8,8 @@
 
 Runs offline on one laptop with an 8 GB NVIDIA GPU.
 
+<a href="https://github.com/TahnoonAlmazrouei/weed-vlm-service/actions/workflows/ci.yml"><img src="https://github.com/TahnoonAlmazrouei/weed-vlm-service/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <a href="https://github.com/TahnoonAlmazrouei/weed-vlm-service/releases"><img src="https://img.shields.io/github/v/release/TahnoonAlmazrouei/weed-vlm-service?color=2E6B3A" alt="Latest release"></a> <img src="https://img.shields.io/badge/model-Qwen3--VL--8B%20%2B%20QLoRA-2E6B3A" alt="Model: Qwen3-VL-8B + QLoRA"> <img src="https://img.shields.io/badge/serving-llama.cpp%20%2B%20Docker-2E6B3A" alt="Serving: llama.cpp + Docker"> <a href="LICENSE"><img src="https://img.shields.io/badge/code-Apache%202.0-blue" alt="Code licence: Apache 2.0"></a>
+
 <img src="docs/images/chase.gif" width="100%" alt="Animated band: a farmer chases a weed across the soil">
 
 [Quick start](#quick-start) · [The app](#the-app) · [How it works](#how-it-works) · [Results](#results) · [API](#api) · [Model access](#model-access)
