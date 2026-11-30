@@ -44,7 +44,7 @@ services:
 
   app:
     profiles: [gpu, cpu]
-    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-2.3.2}
+    image: ghcr.io/tahnoonalmazrouei/weed-vlm-service:${APP_TAG:-2.3.3}
     build:
       context: .
       dockerfile: docker/Dockerfile

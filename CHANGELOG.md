@@ -2,6 +2,10 @@
 
 All notable changes to this service. The answer format is versioned separately (`schema_version`).
 
+## [2.3.3] - unreleased (2026-11-30)
+
+Page text only: About lists what the model does well; Webcam renamed to Camera. Model, API and answers same as 2.3.0.
+
 ## [2.3.2] - unreleased (2026-11-28)
 
 Web page only; the API, the answers and the model files are the same as 2.3.0.
